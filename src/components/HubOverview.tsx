@@ -144,7 +144,13 @@ export const HubOverview: React.FC<Props> = ({
           <h2 style={{ fontSize: 15, fontWeight: 600, color: "var(--text-strong)", marginBottom: 10 }}>
             {t(lang, "standaloneModulesTitle")}
           </h2>
-          <div className="grid-2">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(430px, 1fr))",
+              gap: 10
+            }}
+          >
             {visibleStandalones.map((m) => {
               const isBusy = busyId === m.id;
               const confirmingUninstall = confirmUninstallId === m.id;
@@ -274,20 +280,20 @@ export const HubOverview: React.FC<Props> = ({
                         alignItems: "center",
                         justifyContent: "space-between",
                         gap: 6,
-                        flexWrap: "wrap",
+                        flexWrap: "nowrap",
                         paddingTop: 8,
                         borderTop: "1px solid var(--border-subtle)"
                       }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
                         <button
                           type="button"
                           className="btn btn-sm"
-                          style={{ padding: "0 8px" }}
+                          style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
                           title={t(lang, "openFolder")}
                           onClick={() => onOpenFolder(m)}
                         >
-                          <FolderOpen size={13} />
+                          <FolderOpen size={12} />
                           <span>{t(lang, "openFolder")}</span>
                         </button>
 
@@ -295,28 +301,28 @@ export const HubOverview: React.FC<Props> = ({
                           <button
                             type="button"
                             className="btn btn-sm"
-                            style={{ padding: "0 8px" }}
+                            style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
                             disabled={isBusy}
                             onClick={() =>
                               setConfirmUninstallId(confirmingUninstall ? null : m.id)
                             }
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={12} />
                             <span>{t(lang, "uninstallModule")}</span>
                           </button>
                         )}
                       </div>
 
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginLeft: "auto" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0, marginLeft: "auto" }}>
                         {m.running && (
                           <button
                             type="button"
                             className="btn btn-sm"
-                            style={{ borderColor: "var(--danger)", color: "var(--danger)", padding: "0 9px" }}
+                            style={{ borderColor: "var(--danger)", color: "var(--danger)", padding: "0 8px", fontSize: 11.5, gap: 4 }}
                             disabled={isBusy}
                             onClick={() => onStop(m)}
                           >
-                            <Square size={11} fill="currentColor" />
+                            <Square size={10} fill="currentColor" />
                             <span>{t(lang, "stopApp")}</span>
                           </button>
                         )}
@@ -324,11 +330,11 @@ export const HubOverview: React.FC<Props> = ({
                         <button
                           type="button"
                           className="btn btn-sm btn-primary"
-                          style={{ padding: "0 10px" }}
+                          style={{ padding: "0 9px", fontSize: 11.5, gap: 4 }}
                           disabled={isBusy}
                           onClick={() => onLaunch(m)}
                         >
-                          <ArrowUpRight size={13} />
+                          <ArrowUpRight size={12} />
                           <span>{t(lang, "launchApp")}</span>
                         </button>
                       </div>
