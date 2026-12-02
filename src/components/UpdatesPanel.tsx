@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Download, DownloadCloud, ExternalLink, RefreshCw } from "lucide-react";
-import { checkModuleUpdates } from "../api/tauri";
+import { checkModuleUpdates, openExternalUrl } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
 import type { LanguageId, ModuleState, ReleaseCheckResult } from "../types/hub";
 
@@ -61,7 +61,7 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
             <div
               key={item.id}
               className="card"
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -95,16 +95,14 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
                     <span>{t(lang, "installModule")}</span>
                   </button>
                 )}
-                <a
-                  href={item.releaseUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
                   className="btn btn-sm"
-                  style={{ textDecoration: "none" }}
+                  onClick={() => void openExternalUrl(item.releaseUrl)}
                 >
-                  <span>Releases</span>
+                  <span>{t(lang, "releasesBtn")}</span>
                   <ExternalLink size={12} />
-                </a>
+                </button>
               </div>
             </div>
           );

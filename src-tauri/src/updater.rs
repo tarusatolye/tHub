@@ -180,8 +180,9 @@ pub fn open_module_folder(settings: &HubSettings, m: &ModuleState) -> Result<Str
 
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("explorer")
-            .arg(format!("/select,{}", path.to_string_lossy()))
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{}\"", path.to_string_lossy()))
             .spawn()
             .map_err(|e| e.to_string())?;
     }

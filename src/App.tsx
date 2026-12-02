@@ -6,7 +6,6 @@ import {
   installModule,
   launchModule,
   openModuleFolder,
-  setModuleAutostart,
   stopModule,
   uninstallModule,
   updateHubSettings
@@ -163,11 +162,6 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleToggleAutostart = async (mod: ModuleState, next: boolean) => {
-    const updated = await setModuleAutostart(mod.id, next);
-    setSnapshot(updated);
-  };
-
   const topNavItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: "modules", label: t(lang, "navModules"), icon: <LayoutGrid size={16} /> },
     { id: "updates", label: t(lang, "navUpdates"), icon: <DownloadCloud size={16} /> },
@@ -247,7 +241,6 @@ export const App: React.FC = () => {
               onLaunch={(m) => void handleLaunch(m)}
               onStop={(m) => void handleStop(m)}
               onOpenFolder={(m) => void handleOpenFolder(m)}
-              onToggleAutostart={(m, next) => void handleToggleAutostart(m, next)}
             />
           )}
 

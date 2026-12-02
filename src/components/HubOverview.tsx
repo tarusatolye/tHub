@@ -11,12 +11,11 @@ import {
   FolderOpen,
   HardDriveDownload,
   Monitor,
-  Play,
   RefreshCw,
   Square,
-  Trash2,
-  Volume2
+  Trash2
 } from "lucide-react";
+import { openExternalUrl } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
 import type { LanguageId, ModuleState } from "../types/hub";
 
@@ -30,7 +29,6 @@ interface Props {
   onLaunch: (m: ModuleState) => void;
   onStop: (m: ModuleState) => void;
   onOpenFolder: (m: ModuleState) => void;
-  onToggleAutostart: (m: ModuleState, next: boolean) => void;
 }
 
 type FilterId = "all" | "installed" | "available" | "planned";
@@ -38,21 +36,46 @@ type FilterId = "all" | "installed" | "available" | "planned";
 function getModuleIcon(id: string) {
   switch (id) {
     case "parla":
-      return <Monitor size={17} />;
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M11 7.2A4.8 4.8 0 1 0 11 16.8A6.5 6.5 0 0 1 11 7.2Z"
+            fill="currentColor"
+          />
+          <circle cx="16.4" cy="12" r="5.2" fill="currentColor" />
+          <g stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+            <line x1="10" y1="5.2" x2="10" y2="2.6" />
+            <line x1="5.7" y1="7.2" x2="3.9" y2="5.4" />
+            <line x1="4.4" y1="12" x2="2.0" y2="12" />
+            <line x1="5.7" y1="16.8" x2="3.9" y2="18.6" />
+            <line x1="10" y1="18.8" x2="10" y2="21.4" />
+          </g>
+        </svg>
+      );
     case "sesle":
-      return <Volume2 size={17} />;
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 9.2H6.8L11.8 4.8V19.2L6.8 14.8H3V9.2Z" fill="currentColor" />
+          <path
+            d="M15.2 8.7A4.6 4.6 0 0 1 15.2 15.3M17.8 6.2A8.1 8.1 0 0 1 17.8 17.8"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
     case "screenshot":
-      return <Camera size={17} />;
+      return <Camera size={18} />;
     case "bt-battery":
-      return <BatteryCharging size={17} />;
+      return <BatteryCharging size={18} />;
     case "resource-bar":
-      return <Cpu size={17} />;
+      return <Cpu size={18} />;
     case "indirme-yoneticisi":
-      return <HardDriveDownload size={17} />;
+      return <HardDriveDownload size={18} />;
     case "sikistirma-yoneticisi":
-      return <Archive size={17} />;
+      return <Archive size={18} />;
     default:
-      return <Monitor size={17} />;
+      return <Monitor size={18} />;
   }
 }
 
@@ -65,8 +88,7 @@ export const HubOverview: React.FC<Props> = ({
   onUninstall,
   onLaunch,
   onStop,
-  onOpenFolder,
-  onToggleAutostart
+  onOpenFolder
 }) => {
   const [filter, setFilter] = useState<FilterId>("all");
   const [confirmUninstallId, setConfirmUninstallId] = useState<string | null>(null);
@@ -249,51 +271,19 @@ export const HubOverview: React.FC<Props> = ({
                     <div
                       style={{
                         display: "flex",
-                        flexDirection: "column",
-                        gap: 8,
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 6,
+                        flexWrap: "wrap",
                         paddingTop: 8,
                         borderTop: "1px solid var(--border-subtle)"
                       }}
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 8
-                        }}
-                      >
-                        <label
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                            fontSize: 11.5,
-                            color: "var(--text-muted)",
-                            cursor: "pointer"
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={m.autoStart}
-                            onChange={(e) => onToggleAutostart(m, e.target.checked)}
-                          />
-                          <span>{t(lang, "autoStartModule")}</span>
-                        </label>
-                      </div>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "flex-end",
-                          gap: 6,
-                          flexWrap: "nowrap"
-                        }}
-                      >
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
                         <button
                           type="button"
                           className="btn btn-sm"
+                          style={{ padding: "0 8px" }}
                           title={t(lang, "openFolder")}
                           onClick={() => onOpenFolder(m)}
                         >
@@ -305,6 +295,7 @@ export const HubOverview: React.FC<Props> = ({
                           <button
                             type="button"
                             className="btn btn-sm"
+                            style={{ padding: "0 8px" }}
                             disabled={isBusy}
                             onClick={() =>
                               setConfirmUninstallId(confirmingUninstall ? null : m.id)
@@ -314,40 +305,32 @@ export const HubOverview: React.FC<Props> = ({
                             <span>{t(lang, "uninstallModule")}</span>
                           </button>
                         )}
+                      </div>
 
-                        {m.running ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              disabled={isBusy}
-                              onClick={() => onLaunch(m)}
-                            >
-                              <ArrowUpRight size={13} />
-                              <span>{t(lang, "openApp")}</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
-                              disabled={isBusy}
-                              onClick={() => onStop(m)}
-                            >
-                              <Square size={11} fill="currentColor" />
-                              <span>{t(lang, "stopApp")}</span>
-                            </button>
-                          </>
-                        ) : (
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginLeft: "auto" }}>
+                        {m.running && (
                           <button
                             type="button"
-                            className="btn btn-sm btn-primary"
+                            className="btn btn-sm"
+                            style={{ borderColor: "var(--danger)", color: "var(--danger)", padding: "0 9px" }}
                             disabled={isBusy}
-                            onClick={() => onLaunch(m)}
+                            onClick={() => onStop(m)}
                           >
-                            <Play size={12} fill="currentColor" />
-                            <span>{t(lang, "launchApp")}</span>
+                            <Square size={11} fill="currentColor" />
+                            <span>{t(lang, "stopApp")}</span>
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          style={{ padding: "0 10px" }}
+                          disabled={isBusy}
+                          onClick={() => onLaunch(m)}
+                        >
+                          <ArrowUpRight size={13} />
+                          <span>{t(lang, "launchApp")}</span>
+                        </button>
                       </div>
                     </div>
                   ) : (
@@ -358,7 +341,8 @@ export const HubOverview: React.FC<Props> = ({
                         paddingTop: 8,
                         borderTop: "1px solid var(--border-subtle)",
                         alignItems: "center",
-                        justifyContent: "space-between"
+                        justifyContent: "space-between",
+                        flexWrap: "wrap"
                       }}
                     >
                       <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
@@ -366,16 +350,14 @@ export const HubOverview: React.FC<Props> = ({
                       </span>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
                         {m.repoSlug && (
-                          <a
-                            href={`https://github.com/${m.repoSlug}/releases`}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            type="button"
                             className="btn btn-sm"
-                            style={{ textDecoration: "none" }}
+                            onClick={() => void openExternalUrl(`https://github.com/${m.repoSlug}/releases`)}
                           >
-                            <span>Releases</span>
+                            <span>{t(lang, "releasesBtn")}</span>
                             <ExternalLink size={12} />
-                          </a>
+                          </button>
                         )}
                         <button
                           type="button"

@@ -311,6 +311,8 @@ body,
   border: 1px solid var(--border-subtle);
   border-radius: 9px;
   padding: 14px 16px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .grid-2 {
@@ -338,7 +340,13 @@ body,
   align-items: center;
   justify-content: center;
   gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.btn svg {
+  flex-shrink: 0;
 }
 
 .btn:hover {

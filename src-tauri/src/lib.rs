@@ -210,6 +210,42 @@ async fn hub_check_updates(state: State<'_, AppState>) -> Result<Vec<ReleaseChec
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn hub_open_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://")
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("mailto:"))
+    {
+        return Err("Desteklenmeyen bağlantı biçimi.".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 pub fn probe_cli() {
     let cfg = load_config();
     let snap = to_snapshot(&cfg);
@@ -340,7 +376,8 @@ pub fn run() {
             hub_install_module,
             hub_uninstall_module,
             hub_open_module_folder,
-            hub_check_updates
+            hub_check_updates,
+            hub_open_url
         ])
         .run(tauri::generate_context!())
         .expect("error while running tarus-hub application");

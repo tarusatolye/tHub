@@ -1,4 +1,5 @@
 import React from "react";
+import { openExternalUrl } from "../api/tauri";
 import { t } from "../i18n";
 import type { LanguageId } from "../types/hub";
 
@@ -16,7 +17,7 @@ export const AboutPanel: React.FC<Props> = ({ lang, hubVersion }) => {
             width: 46,
             height: 46,
             borderRadius: 9,
-            background: "#1e3a8a",
+            background: "var(--accent)",
             color: "#ffffff",
             display: "flex",
             alignItems: "center",
@@ -89,22 +90,22 @@ export const AboutPanel: React.FC<Props> = ({ lang, hubVersion }) => {
           </div>
           <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>{t(lang, "aboutLinksDesc")}</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <a
-              href="https://tarus.tr"
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
               className="btn btn-sm mono"
-              style={{ textDecoration: "none", color: "var(--link-blue)" }}
+              style={{ color: "var(--link-blue)" }}
+              onClick={() => void openExternalUrl("https://tarus.tr")}
             >
               tarus.tr
-            </a>
-            <a
-              href="mailto:yazilim@tarus.tr"
+            </button>
+            <button
+              type="button"
               className="btn btn-sm mono"
-              style={{ textDecoration: "none", color: "var(--link-blue)" }}
+              style={{ color: "var(--link-blue)" }}
+              onClick={() => void openExternalUrl("mailto:yazilim@tarus.tr")}
             >
               yazilim@tarus.tr
-            </a>
+            </button>
           </div>
         </div>
       </div>
