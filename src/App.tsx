@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { DownloadCloud, Globe, LayoutGrid, RefreshCw, Settings } from "lucide-react";
+import { DownloadCloud, Info, LayoutGrid, Settings } from "lucide-react";
 import {
   INITIAL_SNAPSHOT,
   getHubSnapshot,
@@ -11,13 +11,14 @@ import {
   uninstallModule,
   updateHubSettings
 } from "./api/tauri";
+import { AboutPanel } from "./components/AboutPanel";
 import { HubOverview } from "./components/HubOverview";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { UpdatesPanel } from "./components/UpdatesPanel";
 import { getModuleText, t } from "./i18n";
 import type { HubSettings, HubSnapshot, ModuleState, ThemeId } from "./types/hub";
 
-type TabId = "modules" | "updates" | "settings";
+type TabId = "modules" | "updates" | "settings" | "about";
 
 function resolveDomTheme(theme: ThemeId): string {
   if (theme === "dark") return "karanlik";
@@ -28,6 +29,21 @@ function resolveDomTheme(theme: ThemeId): string {
       : "karanlik";
   }
   return theme;
+}
+
+function applyAccentOverride(hex?: string) {
+  const root = document.documentElement.style;
+  if (hex && /^#[0-9a-fA-F]{6}$/.test(hex)) {
+    root.setProperty("--accent", hex);
+    root.setProperty("--accent-hover", hex);
+    root.setProperty("--link-blue", hex);
+    root.setProperty("--accent-soft", `${hex}28`);
+  } else {
+    root.removeProperty("--accent");
+    root.removeProperty("--accent-hover");
+    root.removeProperty("--link-blue");
+    root.removeProperty("--accent-soft");
+  }
 }
 
 export const App: React.FC = () => {
@@ -41,6 +57,7 @@ export const App: React.FC = () => {
       const data = await getHubSnapshot();
       setSnapshot(data);
       document.documentElement.setAttribute("data-theme", resolveDomTheme(data.settings.theme));
+      applyAccentOverride(data.settings.accentColorHex);
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     }
@@ -59,10 +76,17 @@ export const App: React.FC = () => {
     return () => window.clearInterval(id);
   }, [tab]);
 
+  useEffect(() => {
+    if (!statusMessage) return;
+    const timer = window.setTimeout(() => setStatusMessage(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [statusMessage]);
+
   const lang = snapshot.settings.language;
 
   const handleSettingsChange = async (next: HubSettings) => {
     document.documentElement.setAttribute("data-theme", resolveDomTheme(next.theme));
+    applyAccentOverride(next.accentColorHex);
     const updated = await updateHubSettings(next);
     setSnapshot(updated);
   };
@@ -144,7 +168,7 @@ export const App: React.FC = () => {
     setSnapshot(updated);
   };
 
-  const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
+  const topNavItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: "modules", label: t(lang, "navModules"), icon: <LayoutGrid size={16} /> },
     { id: "updates", label: t(lang, "navUpdates"), icon: <DownloadCloud size={16} /> },
     { id: "settings", label: t(lang, "navSettings"), icon: <Settings size={16} /> }
@@ -170,61 +194,54 @@ export const App: React.FC = () => {
         </div>
 
         <nav className="hub-nav">
-          {navItems.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              className={`nav-item ${tab === n.id ? "active" : ""}`}
-              onClick={() => setTab(n.id)}
-            >
-              <span className="nav-item-left">
-                {n.icon}
-                <span>{n.label}</span>
-              </span>
-              {n.id === "modules" && (
-                <span className="badge badge-muted">{installedCount}</span>
+          {topNavItems.map((n, idx) => (
+            <React.Fragment key={n.id}>
+              {idx === 2 && (
+                <div style={{ height: 1, background: "var(--border-subtle)", margin: "4px 6px" }} />
               )}
-            </button>
+              <button
+                type="button"
+                className={`nav-item ${tab === n.id ? "active" : ""}`}
+                onClick={() => setTab(n.id)}
+              >
+                <span className="nav-item-left">
+                  {n.icon}
+                  <span>{n.label}</span>
+                </span>
+                {n.id === "modules" && (
+                  <span className="badge badge-muted">{installedCount}</span>
+                )}
+              </button>
+            </React.Fragment>
           ))}
         </nav>
 
-        <div style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-muted)", borderTop: "1px solid var(--border-subtle)" }}>
-          tarus.tr · {snapshot.platform}
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ height: 1, background: "var(--border-subtle)", margin: "0 6px" }} />
+          <button
+            type="button"
+            className={`nav-item ${tab === "about" ? "active" : ""}`}
+            onClick={() => setTab("about")}
+          >
+            <span className="nav-item-left">
+              <Info size={16} />
+              <span>{t(lang, "navAbout")}</span>
+            </span>
+          </button>
+          <div style={{ padding: "6px 10px 0", fontSize: 11, color: "var(--text-muted)", borderTop: "1px solid var(--border-subtle)" }}>
+            tarus.tr · {snapshot.platform}
+          </div>
         </div>
       </aside>
 
       <main className="hub-main">
-        <header className="hub-topbar">
-          <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{t(lang, "hubSubtitle")}</span>
-          <div className="hub-topbar-actions">
-            <button
-              type="button"
-              className="btn btn-sm"
-              title={t(lang, "languageLabel")}
-              onClick={() =>
-                void handleSettingsChange({
-                  ...snapshot.settings,
-                  language: lang === "tr" ? "en" : "tr"
-                })
-              }
-            >
-              <Globe size={13} />
-              <span>{lang === "tr" ? "EN" : "TR"}</span>
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => void loadSnapshot()}>
-              <RefreshCw size={13} />
-              <span>{t(lang, "refreshStatus")}</span>
-            </button>
-          </div>
-        </header>
-
-        <div className="hub-content">
+        <div className="hub-content" style={{ paddingTop: 22 }}>
           {tab === "modules" && (
             <HubOverview
               lang={lang}
               modules={snapshot.modules}
               busyId={busyId}
-              statusMessage={statusMessage}
+              onRefresh={() => void loadSnapshot()}
               onInstall={(m) => void handleInstall(m)}
               onUninstall={(m) => void handleUninstall(m)}
               onLaunch={(m) => void handleLaunch(m)}
@@ -249,8 +266,30 @@ export const App: React.FC = () => {
           {tab === "settings" && (
             <SettingsPanel lang={lang} settings={snapshot.settings} onChange={(next) => void handleSettingsChange(next)} />
           )}
+
+          {tab === "about" && <AboutPanel lang={lang} hubVersion={snapshot.hubVersion} />}
         </div>
       </main>
+
+      {statusMessage && (
+        <div
+          className="card"
+          style={{
+            position: "fixed",
+            bottom: 18,
+            right: 20,
+            zIndex: 60,
+            maxWidth: 420,
+            padding: "9px 14px",
+            fontSize: 12,
+            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.38)",
+            borderColor: statusMessage.type === "err" ? "var(--danger)" : "var(--success)",
+            color: statusMessage.type === "err" ? "var(--danger)" : "var(--success)"
+          }}
+        >
+          {statusMessage.text}
+        </div>
+      )}
     </div>
   );
 };

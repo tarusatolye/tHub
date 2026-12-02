@@ -10,9 +10,9 @@ import {
   ExternalLink,
   FolderOpen,
   HardDriveDownload,
-  Info,
   Monitor,
   Play,
+  RefreshCw,
   Square,
   Trash2,
   Volume2
@@ -24,7 +24,7 @@ interface Props {
   lang: LanguageId;
   modules: ModuleState[];
   busyId: string | null;
-  statusMessage: { type: "ok" | "err"; text: string } | null;
+  onRefresh: () => void;
   onInstall: (m: ModuleState) => void;
   onUninstall: (m: ModuleState) => void;
   onLaunch: (m: ModuleState) => void;
@@ -60,7 +60,7 @@ export const HubOverview: React.FC<Props> = ({
   lang,
   modules,
   busyId,
-  statusMessage,
+  onRefresh,
   onInstall,
   onUninstall,
   onLaunch,
@@ -85,53 +85,36 @@ export const HubOverview: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div
-        className="card"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          background: "var(--accent-soft)",
-          borderColor: "var(--border-strong)",
-          padding: "10px 14px"
-        }}
-      >
-        <Info size={16} style={{ color: "var(--link-blue)", flexShrink: 0 }} />
-        <span style={{ fontSize: 12, color: "var(--text-primary)" }}>{t(lang, "modulesArchBanner")}</span>
-      </div>
-
-      {statusMessage && (
-        <div
-          className="card"
-          style={{
-            padding: "9px 13px",
-            fontSize: 12,
-            borderColor: statusMessage.type === "err" ? "var(--danger)" : "var(--success)",
-            color: statusMessage.type === "err" ? "var(--danger)" : "var(--success)"
-          }}
-        >
-          {statusMessage.text}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {(
+            [
+              ["all", t(lang, "filterAll")],
+              ["installed", t(lang, "filterInstalled")],
+              ["available", t(lang, "filterAvailable")],
+              ["planned", t(lang, "filterPlanned")]
+            ] as Array<[FilterId, string]>
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`btn btn-sm ${filter === id ? "btn-primary" : ""}`}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      )}
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {(
-          [
-            ["all", t(lang, "filterAll")],
-            ["installed", t(lang, "filterInstalled")],
-            ["available", t(lang, "filterAvailable")],
-            ["planned", t(lang, "filterPlanned")]
-          ] as Array<[FilterId, string]>
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={`btn btn-sm ${filter === id ? "btn-primary" : ""}`}
-            onClick={() => setFilter(id)}
-          >
-            {label}
-          </button>
-        ))}
+        <button
+          type="button"
+          className="btn btn-sm"
+          title={t(lang, "refreshStatus")}
+          onClick={onRefresh}
+        >
+          <RefreshCw size={12} />
+          <span>{t(lang, "refreshStatus")}</span>
+        </button>
       </div>
 
       {visibleStandalones.length > 0 && (
@@ -148,44 +131,42 @@ export const HubOverview: React.FC<Props> = ({
                 <div
                   key={m.id}
                   className="card"
-                  style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}
+                  style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}
                 >
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                      <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                        <div
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: 8,
-                            background: m.installed ? "var(--accent-soft)" : "var(--bg-input)",
-                            color: m.installed ? "var(--link-blue)" : "var(--text-muted)",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0
-                          }}
-                        >
-                          {getModuleIcon(m.id)}
-                        </div>
-                        <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <span style={{ fontWeight: 600, fontSize: 13.5, color: "var(--text-strong)" }}>
-                              {copy.name}
+                    <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                      <div
+                        style={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: 8,
+                          background: m.installed ? "var(--accent-soft)" : "var(--bg-input)",
+                          color: m.installed ? "var(--link-blue)" : "var(--text-muted)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0
+                        }}
+                      >
+                        {getModuleIcon(m.id)}
+                      </div>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <span style={{ fontWeight: 600, fontSize: 13.5, color: "var(--text-strong)" }}>
+                            {copy.name}
+                          </span>
+                          <span className="badge mono">v{m.version}</span>
+                          {m.installed ? (
+                            <span className="badge badge-success">
+                              <CheckCircle2 size={10} />
+                              {t(lang, "installedBadge")}
                             </span>
-                            <span className="badge mono">v{m.version}</span>
-                            {m.installed ? (
-                              <span className="badge badge-success">
-                                <CheckCircle2 size={10} />
-                                {t(lang, "installedBadge")}
-                              </span>
-                            ) : (
-                              <span className="badge badge-muted">{t(lang, "notInstalledBadge")}</span>
-                            )}
-                            {m.running && <span className="badge">{t(lang, "runningBadge")}</span>}
-                          </div>
-                          <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4 }}>{copy.tagline}</p>
+                          ) : (
+                            <span className="badge badge-muted">{t(lang, "notInstalledBadge")}</span>
+                          )}
+                          {m.running && <span className="badge">{t(lang, "runningBadge")}</span>}
                         </div>
+                        <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4 }}>{copy.tagline}</p>
                       </div>
                     </div>
 
@@ -264,19 +245,24 @@ export const HubOverview: React.FC<Props> = ({
                     </div>
                   )}
 
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: 8,
-                      paddingTop: 8,
-                      borderTop: "1px solid var(--border-subtle)",
-                      alignItems: "center",
-                      justifyContent: "space-between"
-                    }}
-                  >
-                    {m.installed ? (
-                      <>
+                  {m.installed ? (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                        paddingTop: 8,
+                        borderTop: "1px solid var(--border-subtle)"
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 8
+                        }}
+                      >
                         <label
                           style={{
                             display: "flex",
@@ -294,98 +280,115 @@ export const HubOverview: React.FC<Props> = ({
                           />
                           <span>{t(lang, "autoStartModule")}</span>
                         </label>
+                      </div>
 
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "flex-end",
+                          gap: 6,
+                          flexWrap: "nowrap"
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          title={t(lang, "openFolder")}
+                          onClick={() => onOpenFolder(m)}
+                        >
+                          <FolderOpen size={13} />
+                          <span>{t(lang, "openFolder")}</span>
+                        </button>
+
+                        {m.managedByHub && (
                           <button
                             type="button"
                             className="btn btn-sm"
-                            title={t(lang, "openFolder")}
-                            onClick={() => onOpenFolder(m)}
+                            disabled={isBusy}
+                            onClick={() =>
+                              setConfirmUninstallId(confirmingUninstall ? null : m.id)
+                            }
                           >
-                            <FolderOpen size={13} />
-                            <span>{t(lang, "openFolder")}</span>
+                            <Trash2 size={13} />
+                            <span>{t(lang, "uninstallModule")}</span>
                           </button>
+                        )}
 
-                          {m.managedByHub && (
+                        {m.running ? (
+                          <>
                             <button
                               type="button"
                               className="btn btn-sm"
-                              disabled={isBusy}
-                              onClick={() =>
-                                setConfirmUninstallId(confirmingUninstall ? null : m.id)
-                              }
-                            >
-                              <Trash2 size={13} />
-                              <span>{t(lang, "uninstallModule")}</span>
-                            </button>
-                          )}
-
-                          {m.running ? (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                disabled={isBusy}
-                                onClick={() => onLaunch(m)}
-                              >
-                                <ArrowUpRight size={13} />
-                                <span>{t(lang, "openApp")}</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
-                                disabled={isBusy}
-                                onClick={() => onStop(m)}
-                              >
-                                <Square size={11} fill="currentColor" />
-                                <span>{t(lang, "stopApp")}</span>
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-primary"
                               disabled={isBusy}
                               onClick={() => onLaunch(m)}
                             >
-                              <Play size={12} fill="currentColor" />
-                              <span>{t(lang, "launchApp")}</span>
+                              <ArrowUpRight size={13} />
+                              <span>{t(lang, "openApp")}</span>
                             </button>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                          {copy.platformSupportNote ?? m.exeName}
-                        </span>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          {m.repoSlug && (
-                            <a
-                              href={`https://github.com/${m.repoSlug}/releases`}
-                              target="_blank"
-                              rel="noreferrer"
+                            <button
+                              type="button"
                               className="btn btn-sm"
-                              style={{ textDecoration: "none" }}
+                              style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
+                              disabled={isBusy}
+                              onClick={() => onStop(m)}
                             >
-                              <span>Releases</span>
-                              <ExternalLink size={12} />
-                            </a>
-                          )}
+                              <Square size={11} fill="currentColor" />
+                              <span>{t(lang, "stopApp")}</span>
+                            </button>
+                          </>
+                        ) : (
                           <button
                             type="button"
                             className="btn btn-sm btn-primary"
                             disabled={isBusy}
-                            onClick={() => onInstall(m)}
+                            onClick={() => onLaunch(m)}
                           >
-                            <Download size={13} />
-                            <span>{isBusy ? t(lang, "installingModule") : t(lang, "installModule")}</span>
+                            <Play size={12} fill="currentColor" />
+                            <span>{t(lang, "launchApp")}</span>
                           </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 8,
+                        paddingTop: 8,
+                        borderTop: "1px solid var(--border-subtle)",
+                        alignItems: "center",
+                        justifyContent: "space-between"
+                      }}
+                    >
+                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        {copy.platformSupportNote ?? m.exeName}
+                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                        {m.repoSlug && (
+                          <a
+                            href={`https://github.com/${m.repoSlug}/releases`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn btn-sm"
+                            style={{ textDecoration: "none" }}
+                          >
+                            <span>Releases</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          disabled={isBusy}
+                          onClick={() => onInstall(m)}
+                        >
+                          <Download size={13} />
+                          <span>{isBusy ? t(lang, "installingModule") : t(lang, "installModule")}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

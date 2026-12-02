@@ -35,6 +35,8 @@ pub struct ModuleState {
 pub struct HubSettings {
     pub language: String,
     pub theme: String,
+    #[serde(default)]
+    pub accent_color_hex: String,
     pub start_at_login: bool,
     pub auto_check_updates: bool,
     #[serde(default = "default_modules_dir")]
@@ -234,7 +236,8 @@ pub fn default_config() -> HubConfig {
     HubConfig {
         settings: HubSettings {
             language: "tr".to_string(),
-            theme: "dark".to_string(),
+            theme: "karanlik".to_string(),
+            accent_color_hex: String::new(),
             start_at_login: false,
             auto_check_updates: true,
             modules_dir: default_modules_dir(),

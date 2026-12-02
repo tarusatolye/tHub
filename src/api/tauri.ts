@@ -11,6 +11,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
   settings: {
     language: "tr",
     theme: "karanlik",
+    accentColorHex: "",
     startAtLogin: false,
     autoCheckUpdates: true,
     modulesDir: "%LOCALAPPDATA%\\Tarus\\Modules"

@@ -38,6 +38,7 @@ export interface ModuleState {
 export interface HubSettings {
   language: LanguageId;
   theme: ThemeId;
+  accentColorHex?: string;
   startAtLogin: boolean;
   autoCheckUpdates: boolean;
   modulesDir: string;
