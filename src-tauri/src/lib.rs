@@ -1,0 +1,297 @@
+mod state;
+mod updater;
+
+use crate::state::{load_config, save_config, to_snapshot, HubConfig, HubSettings, HubSnapshot};
+use crate::updater::ReleaseCheckResult;
+use std::sync::{Arc, Mutex};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, State};
+
+struct AppState(Arc<Mutex<HubConfig>>);
+
+#[tauri::command]
+async fn get_hub_snapshot(state: State<'_, AppState>) -> Result<HubSnapshot, String> {
+    let arc = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let cfg = arc.lock().unwrap();
+        to_snapshot(&cfg)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn update_hub_settings(
+    state: State<'_, AppState>,
+    settings: HubSettings,
+) -> Result<HubSnapshot, String> {
+    let arc = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cfg = arc.lock().unwrap();
+        let prev_startup = cfg.settings.start_at_login;
+        cfg.settings = settings;
+        if cfg.settings.start_at_login != prev_startup {
+            updater::apply_windows_startup(cfg.settings.start_at_login);
+        }
+        save_config(&cfg);
+        to_snapshot(&cfg)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn set_module_autostart(
+    state: State<'_, AppState>,
+    module_id: String,
+    auto_start: bool,
+) -> Result<HubSnapshot, String> {
+    let arc = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cfg = arc.lock().unwrap();
+        for m in &mut cfg.modules {
+            if m.id == module_id && m.kind != "planned" {
+                m.auto_start = auto_start;
+            }
+        }
+        save_config(&cfg);
+        to_snapshot(&cfg)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn hub_launch_module(state: State<'_, AppState>, module_id: String) -> Result<String, String> {
+    let (settings, m) = {
+        let cfg = state.0.lock().unwrap();
+        let found = cfg
+            .modules
+            .iter()
+            .find(|m| m.id == module_id)
+            .cloned()
+            .ok_or_else(|| "Modül bulunamadı.".to_string())?;
+        (cfg.settings.clone(), found)
+    };
+    tauri::async_runtime::spawn_blocking(move || updater::launch_module(&settings, &m))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn hub_install_module(
+    state: State<'_, AppState>,
+    module_id: String,
+) -> Result<HubSnapshot, String> {
+    let arc = Arc::clone(&state.0);
+    let (settings, module) = {
+        let cfg = arc.lock().unwrap();
+        let m = cfg
+            .modules
+            .iter()
+            .find(|m| m.id == module_id)
+            .cloned()
+            .ok_or_else(|| "Modül bulunamadı.".to_string())?;
+        (cfg.settings.clone(), m)
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        updater::install_module(&settings, &module)?;
+        let cfg = arc.lock().unwrap();
+        Ok::<HubSnapshot, String>(to_snapshot(&cfg))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn hub_uninstall_module(
+    state: State<'_, AppState>,
+    module_id: String,
+) -> Result<HubSnapshot, String> {
+    let arc = Arc::clone(&state.0);
+    let (settings, module) = {
+        let cfg = arc.lock().unwrap();
+        let m = cfg
+            .modules
+            .iter()
+            .find(|m| m.id == module_id)
+            .cloned()
+            .ok_or_else(|| "Modül bulunamadı.".to_string())?;
+        (cfg.settings.clone(), m)
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        updater::uninstall_module(&settings, &module)?;
+        let cfg = arc.lock().unwrap();
+        Ok::<HubSnapshot, String>(to_snapshot(&cfg))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn hub_open_module_folder(
+    state: State<'_, AppState>,
+    module_id: String,
+) -> Result<String, String> {
+    let (settings, m) = {
+        let cfg = state.0.lock().unwrap();
+        let found = cfg
+            .modules
+            .iter()
+            .find(|m| m.id == module_id)
+            .cloned()
+            .ok_or_else(|| "Modül bulunamadı.".to_string())?;
+        (cfg.settings.clone(), found)
+    };
+    tauri::async_runtime::spawn_blocking(move || updater::open_module_folder(&settings, &m))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn hub_check_updates(state: State<'_, AppState>) -> Result<Vec<ReleaseCheckResult>, String> {
+    let modules = {
+        let cfg = state.0.lock().unwrap();
+        cfg.modules.clone()
+    };
+    tauri::async_runtime::spawn_blocking(move || updater::check_all_updates(&modules))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+pub fn probe_cli() {
+    let cfg = load_config();
+    let snap = to_snapshot(&cfg);
+    println!("Tarus Hub v{} ({})", snap.hub_version, snap.platform);
+    println!("Modules Dir: {}", snap.settings.modules_dir);
+    for m in &snap.modules {
+        println!(
+            " - {} [{}] kind={} installed={} running={} path={}",
+            m.name,
+            m.id,
+            m.kind,
+            m.installed,
+            m.running,
+            m.install_path.as_deref().unwrap_or("-")
+        );
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let initial = Arc::new(Mutex::new(load_config()));
+    tauri::Builder::default()
+        .manage(AppState(Arc::clone(&initial)))
+        .setup(move |app| {
+            let bg_cfg = Arc::clone(&initial);
+            std::thread::spawn(move || {
+                let (settings, mut snap_mods) = {
+                    let cfg = bg_cfg.lock().unwrap();
+                    (cfg.settings.clone(), cfg.modules.clone())
+                };
+                if snap_mods.iter().any(|m| m.auto_start) {
+                    updater::refresh_module_runtime_status(&settings, &mut snap_mods);
+                    for m in &snap_mods {
+                        if m.auto_start && m.installed && !m.running {
+                            let _ = updater::launch_module(&settings, m);
+                        }
+                    }
+                }
+            });
+
+            let open_hub = MenuItem::with_id(app, "open_hub", "Tarus Hub'ı Aç", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Çıkış", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open_hub, &quit])?;
+
+            let tray_bytes: &[u8] = {
+                #[cfg(target_os = "windows")]
+                {
+                    let light_taskbar = {
+                        use windows::Win32::System::Registry::{
+                            RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD,
+                        };
+                        let sub: Vec<u16> =
+                            "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize\0"
+                                .encode_utf16()
+                                .collect();
+                        let val_name: Vec<u16> =
+                            "SystemUsesLightTheme\0".encode_utf16().collect();
+                        let mut data: u32 = 0;
+                        let mut cb: u32 = std::mem::size_of::<u32>() as u32;
+                        let ok = unsafe {
+                            RegGetValueW(
+                                HKEY_CURRENT_USER,
+                                windows::core::PCWSTR(sub.as_ptr()),
+                                windows::core::PCWSTR(val_name.as_ptr()),
+                                RRF_RT_REG_DWORD,
+                                None,
+                                Some(&mut data as *mut u32 as *mut std::ffi::c_void),
+                                Some(&mut cb),
+                            )
+                        };
+                        ok.is_ok() && data == 1
+                    };
+                    if light_taskbar {
+                        include_bytes!("../icons/tray-dark.png")
+                    } else {
+                        include_bytes!("../icons/tray-white.png")
+                    }
+                }
+                #[cfg(not(target_os = "windows"))]
+                {
+                    include_bytes!("../icons/tray-white.png")
+                }
+            };
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Tarus Hub · Modül Merkezi");
+            if let Ok(tray_img) = tauri::image::Image::from_bytes(tray_bytes) {
+                tray_builder = tray_builder.icon(tray_img);
+            } else if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+            tray_builder
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open_hub" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.unminimize();
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.unminimize();
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_hub_snapshot,
+            update_hub_settings,
+            set_module_autostart,
+            hub_launch_module,
+            hub_install_module,
+            hub_uninstall_module,
+            hub_open_module_folder,
+            hub_check_updates
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tarus-hub application");
+}

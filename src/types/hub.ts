@@ -1,0 +1,60 @@
+export type ThemeId =
+  | "system"
+  | "dark"
+  | "light"
+  | "emerald"
+  | "amethyst"
+  | "amber"
+  | "rose"
+  | "ocean"
+  | "cyber"
+  | "coffee";
+
+export type LanguageId = "tr" | "en";
+
+export type ModuleKind = "standalone" | "planned";
+
+export interface ModuleState {
+  id: string;
+  name: string;
+  tagline: string;
+  controlsNote: string;
+  kind: ModuleKind;
+  version: string;
+  exeName: string;
+  autoStart: boolean;
+  installed: boolean;
+  installPath?: string;
+  managedByHub: boolean;
+  running: boolean;
+  repoSlug?: string;
+  latestVersion?: string;
+  updateAvailable?: boolean;
+  supportedPlatforms: string[];
+  platformSupportNote?: string;
+}
+
+export interface HubSettings {
+  language: LanguageId;
+  theme: ThemeId;
+  startAtLogin: boolean;
+  autoCheckUpdates: boolean;
+  modulesDir: string;
+}
+
+export interface ReleaseCheckResult {
+  id: string;
+  name: string;
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  error?: string;
+}
+
+export interface HubSnapshot {
+  platform: string;
+  hubVersion: string;
+  settings: HubSettings;
+  modules: ModuleState[];
+}

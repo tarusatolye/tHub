@@ -1,0 +1,316 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleState {
+    pub id: String,
+    pub name: String,
+    pub tagline: String,
+    pub controls_note: String,
+    pub kind: String, // "standalone" | "planned"
+    pub version: String,
+    pub exe_name: String,
+    #[serde(default)]
+    pub auto_start: bool,
+    #[serde(default)]
+    pub installed: bool,
+    #[serde(default)]
+    pub install_path: Option<String>,
+    #[serde(default)]
+    pub managed_by_hub: bool,
+    #[serde(default)]
+    pub running: bool,
+    pub repo_slug: Option<String>,
+    pub latest_version: Option<String>,
+    #[serde(default)]
+    pub update_available: bool,
+    pub supported_platforms: Vec<String>,
+    pub platform_support_note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HubSettings {
+    pub language: String,
+    pub theme: String,
+    pub start_at_login: bool,
+    pub auto_check_updates: bool,
+    #[serde(default = "default_modules_dir")]
+    pub modules_dir: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HubConfig {
+    pub settings: HubSettings,
+    pub modules: Vec<ModuleState>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HubSnapshot {
+    pub platform: String,
+    pub hub_version: String,
+    pub settings: HubSettings,
+    pub modules: Vec<ModuleState>,
+}
+
+pub fn default_modules_dir() -> String {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            return PathBuf::from(local)
+                .join("Tarus")
+                .join("Modules")
+                .to_string_lossy()
+                .to_string();
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("Tarus")
+                .join("Modules")
+                .to_string_lossy()
+                .to_string();
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        return PathBuf::from(home)
+            .join(".local")
+            .join("share")
+            .join("tarus")
+            .join("modules")
+            .to_string_lossy()
+            .to_string();
+    }
+    "modules".to_string()
+}
+
+pub fn default_modules() -> Vec<ModuleState> {
+    vec![
+        ModuleState {
+            id: "parla".to_string(),
+            name: "Parla".to_string(),
+            tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması".to_string(),
+            controls_note: "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "2.0.0".to_string(),
+            exe_name: "Parla.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: Some("tarusatolye/parla".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string()],
+            platform_support_note: Some("Windows: WMI + DDC/CI + Gamma · Bağımsız uygulama".to_string()),
+        },
+        ModuleState {
+            id: "sesle".to_string(),
+            name: "Sesle".to_string(),
+            tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması".to_string(),
+            controls_note: "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "0.1.0".to_string(),
+            exe_name: "Sesle.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: Some("tarusatolye/sesle".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "linux".to_string(), "macos".to_string()],
+            platform_support_note: Some("Windows: WASAPI + APO EQ · Ayrı uygulama paketi".to_string()),
+        },
+        ModuleState {
+            id: "indirme-yoneticisi".to_string(),
+            name: "İndirme Yöneticisi".to_string(),
+            tagline: "Tarus çok parçacıklı indirme yöneticisi masaüstü uygulaması".to_string(),
+            controls_note: "İndirme kuyruğu, hız sınırları ve bağlantılar uygulamanın kendi ayarlarından yönetilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "0.1.3".to_string(),
+            exe_name: "Indirme Yoneticisi.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: Some("tarusatolye/indirme-yoneticisi".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "macos".to_string(), "linux".to_string()],
+            platform_support_note: Some("Bağımsız Tarus masaüstü uygulaması".to_string()),
+        },
+        ModuleState {
+            id: "sikistirma-yoneticisi".to_string(),
+            name: "Sıkıştırma Yöneticisi".to_string(),
+            tagline: "Tarus arşivleme ve sıkıştırma masaüstü uygulaması".to_string(),
+            controls_note: "Arşiv formatı, şifreleme ve sıkıştırma profilleri uygulamanın kendi penceresinden ayarlanır.".to_string(),
+            kind: "standalone".to_string(),
+            version: "0.1.0".to_string(),
+            exe_name: "Sikistirma Yoneticisi.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: Some("tarusatolye/sikistirma-yoneticisi".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "macos".to_string(), "linux".to_string()],
+            platform_support_note: Some("Bağımsız Tarus masaüstü uygulaması".to_string()),
+        },
+        ModuleState {
+            id: "screenshot".to_string(),
+            name: "Ekran Görüntüsü".to_string(),
+            tagline: "Hızlı alan seçimi, kırpma ve panoya aktarım aracı".to_string(),
+            controls_note: "Ayrı modül uygulaması olarak hazırlanıyor.".to_string(),
+            kind: "planned".to_string(),
+            version: "0.0.1".to_string(),
+            exe_name: "TarusEkran.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: None,
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "linux".to_string(), "macos".to_string()],
+            platform_support_note: None,
+        },
+        ModuleState {
+            id: "bt-battery".to_string(),
+            name: "Bluetooth Pil".to_string(),
+            tagline: "Kulaklık, fare ve klavye pil yüzdelerini görev barında gösterir".to_string(),
+            controls_note: "Ayrı modül uygulaması olarak hazırlanıyor.".to_string(),
+            kind: "planned".to_string(),
+            version: "0.0.1".to_string(),
+            exe_name: "TarusPil.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: None,
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "linux".to_string(), "macos".to_string()],
+            platform_support_note: None,
+        },
+        ModuleState {
+            id: "resource-bar".to_string(),
+            name: "Sistem Kaynakları".to_string(),
+            tagline: "CPU, RAM ve ağ yükünü bağımsız kompakt barda gösterir".to_string(),
+            controls_note: "Ayrı modül uygulaması olarak hazırlanıyor.".to_string(),
+            kind: "planned".to_string(),
+            version: "0.0.1".to_string(),
+            exe_name: "TarusKaynak.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            running: false,
+            repo_slug: None,
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "linux".to_string(), "macos".to_string()],
+            platform_support_note: None,
+        },
+    ]
+}
+
+pub fn default_config() -> HubConfig {
+    HubConfig {
+        settings: HubSettings {
+            language: "tr".to_string(),
+            theme: "dark".to_string(),
+            start_at_login: false,
+            auto_check_updates: true,
+            modules_dir: default_modules_dir(),
+        },
+        modules: default_modules(),
+    }
+}
+
+pub fn config_path() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            return PathBuf::from(appdata).join("TarusHub").join("config.json");
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("TarusHub")
+                .join("config.json");
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        return PathBuf::from(home)
+            .join(".config")
+            .join("tarus-hub")
+            .join("config.json");
+    }
+    PathBuf::from("tarus-hub-config.json")
+}
+
+pub fn load_config() -> HubConfig {
+    let path = config_path();
+    let defaults = default_config();
+    if let Ok(raw) = fs::read_to_string(&path) {
+        if let Ok(mut parsed) = serde_json::from_str::<HubConfig>(&raw) {
+            // Merge defaults so schema stays aligned with latest module catalog.
+            let existing = parsed.modules;
+            let mut merged = defaults.modules;
+            for def in &mut merged {
+                if let Some(old) = existing.iter().find(|m| m.id == def.id) {
+                    def.auto_start = old.auto_start;
+                    def.latest_version = old.latest_version.clone();
+                    def.update_available = old.update_available;
+                }
+            }
+            parsed.modules = merged;
+            if parsed.settings.modules_dir.trim().is_empty() {
+                parsed.settings.modules_dir = defaults.settings.modules_dir;
+            }
+            return parsed;
+        }
+    }
+    defaults
+}
+
+pub fn save_config(cfg: &HubConfig) {
+    let path = config_path();
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_string_pretty(cfg) {
+        let _ = fs::write(path, json);
+    }
+}
+
+pub fn to_snapshot(cfg: &HubConfig) -> HubSnapshot {
+    let mut snapshot = HubSnapshot {
+        platform: std::env::consts::OS.to_string(),
+        hub_version: env!("CARGO_PKG_VERSION").to_string(),
+        settings: cfg.settings.clone(),
+        modules: cfg.modules.clone(),
+    };
+    crate::updater::refresh_module_runtime_status(&cfg.settings, &mut snapshot.modules);
+    snapshot
+}

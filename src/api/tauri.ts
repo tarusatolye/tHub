@@ -1,0 +1,95 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { HubSettings, HubSnapshot, ReleaseCheckResult } from "../types/hub";
+
+function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+export const INITIAL_SNAPSHOT: HubSnapshot = {
+  platform: "windows",
+  hubVersion: "0.1.0",
+  settings: {
+    language: "tr",
+    theme: "dark",
+    startAtLogin: false,
+    autoCheckUpdates: true,
+    modulesDir: "%LOCALAPPDATA%\\Tarus\\Modules"
+  },
+  modules: [
+    {
+      id: "parla",
+      name: "Parla",
+      tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması",
+      controlsNote:
+        "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.",
+      kind: "standalone",
+      version: "2.0.0",
+      exeName: "Parla.exe",
+      autoStart: false,
+      installed: true,
+      installPath: "Parla.exe",
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/parla",
+      supportedPlatforms: ["windows"],
+      platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Bağımsız uygulama"
+    },
+    {
+      id: "sesle",
+      name: "Sesle",
+      tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması",
+      controlsNote:
+        "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.",
+      kind: "standalone",
+      version: "0.1.0",
+      exeName: "Sesle.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/sesle",
+      supportedPlatforms: ["windows", "linux", "macos"],
+      platformSupportNote: "Windows: WASAPI + APO EQ · Ayrı uygulama paketi"
+    }
+  ]
+};
+
+export async function getHubSnapshot(): Promise<HubSnapshot> {
+  if (!isTauriRuntime()) return INITIAL_SNAPSHOT;
+  return invoke<HubSnapshot>("get_hub_snapshot");
+}
+
+export async function updateHubSettings(settings: HubSettings): Promise<HubSnapshot> {
+  if (!isTauriRuntime()) return { ...INITIAL_SNAPSHOT, settings };
+  return invoke<HubSnapshot>("update_hub_settings", { settings });
+}
+
+export async function setModuleAutostart(moduleId: string, autoStart: boolean): Promise<HubSnapshot> {
+  if (!isTauriRuntime()) return INITIAL_SNAPSHOT;
+  return invoke<HubSnapshot>("set_module_autostart", { moduleId, autoStart });
+}
+
+export async function launchModule(moduleId: string): Promise<string> {
+  if (!isTauriRuntime()) return "";
+  return invoke<string>("hub_launch_module", { moduleId });
+}
+
+export async function installModule(moduleId: string): Promise<HubSnapshot> {
+  if (!isTauriRuntime()) return INITIAL_SNAPSHOT;
+  return invoke<HubSnapshot>("hub_install_module", { moduleId });
+}
+
+export async function uninstallModule(moduleId: string): Promise<HubSnapshot> {
+  if (!isTauriRuntime()) return INITIAL_SNAPSHOT;
+  return invoke<HubSnapshot>("hub_uninstall_module", { moduleId });
+}
+
+export async function openModuleFolder(moduleId: string): Promise<string> {
+  if (!isTauriRuntime()) return "";
+  return invoke<string>("hub_open_module_folder", { moduleId });
+}
+
+export async function checkModuleUpdates(): Promise<ReleaseCheckResult[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<ReleaseCheckResult[]>("hub_check_updates");
+}

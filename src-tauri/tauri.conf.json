@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.schema.org/draft-07/schema#",
+  "productName": "Tarus Hub",
+  "version": "0.1.0",
+  "identifier": "tr.tarus.hub",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Tarus Hub",
+        "width": 940,
+        "height": 640,
+        "minWidth": 780,
+        "minHeight": 520,
+        "resizable": true,
+        "decorations": true,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}
