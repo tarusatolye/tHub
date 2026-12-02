@@ -10,7 +10,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
   hubVersion: "0.1.0",
   settings: {
     language: "tr",
-    theme: "dark",
+    theme: "karanlik",
     startAtLogin: false,
     autoCheckUpdates: true,
     modulesDir: "%LOCALAPPDATA%\\Tarus\\Modules"
@@ -72,6 +72,11 @@ export async function setModuleAutostart(moduleId: string, autoStart: boolean): 
 export async function launchModule(moduleId: string): Promise<string> {
   if (!isTauriRuntime()) return "";
   return invoke<string>("hub_launch_module", { moduleId });
+}
+
+export async function stopModule(moduleId: string): Promise<HubSnapshot> {
+  if (!isTauriRuntime()) return INITIAL_SNAPSHOT;
+  return invoke<HubSnapshot>("hub_stop_module", { moduleId });
 }
 
 export async function installModule(moduleId: string): Promise<HubSnapshot> {

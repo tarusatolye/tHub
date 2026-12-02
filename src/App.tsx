@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { DownloadCloud, LayoutGrid, RefreshCw, Settings } from "lucide-react";
+import { DownloadCloud, Globe, LayoutGrid, RefreshCw, Settings } from "lucide-react";
 import {
   INITIAL_SNAPSHOT,
   getHubSnapshot,
@@ -7,22 +7,25 @@ import {
   launchModule,
   openModuleFolder,
   setModuleAutostart,
+  stopModule,
   uninstallModule,
   updateHubSettings
 } from "./api/tauri";
 import { HubOverview } from "./components/HubOverview";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { UpdatesPanel } from "./components/UpdatesPanel";
-import { t } from "./i18n";
+import { getModuleText, t } from "./i18n";
 import type { HubSettings, HubSnapshot, ModuleState, ThemeId } from "./types/hub";
 
 type TabId = "modules" | "updates" | "settings";
 
 function resolveDomTheme(theme: ThemeId): string {
+  if (theme === "dark") return "karanlik";
+  if (theme === "light") return "modern";
   if (theme === "system") {
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
-      ? "light"
-      : "dark";
+      ? "modern"
+      : "karanlik";
   }
   return theme;
 }
@@ -48,6 +51,14 @@ export const App: React.FC = () => {
     void loadSnapshot();
   }, []);
 
+  useEffect(() => {
+    if (tab !== "modules") return;
+    const id = window.setInterval(() => {
+      void loadSnapshot();
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [tab]);
+
   const lang = snapshot.settings.language;
 
   const handleSettingsChange = async (next: HubSettings) => {
@@ -62,9 +73,10 @@ export const App: React.FC = () => {
     try {
       const updated = await installModule(mod.id);
       setSnapshot(updated);
+      const name = getModuleText(lang, mod).name;
       setStatusMessage({
         type: "ok",
-        text: `${mod.name} kuruldu. Ayarlarını açmak için "Uygulamayı Aç" butonunu kullanabilirsiniz.`
+        text: t(lang, "msgInstalled", { name })
       });
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
@@ -79,7 +91,8 @@ export const App: React.FC = () => {
     try {
       const updated = await uninstallModule(mod.id);
       setSnapshot(updated);
-      setStatusMessage({ type: "ok", text: `${mod.name} Hub modül klasöründen kaldırıldı.` });
+      const name = getModuleText(lang, mod).name;
+      setStatusMessage({ type: "ok", text: t(lang, "msgUninstalled", { name }) });
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     } finally {
@@ -88,13 +101,32 @@ export const App: React.FC = () => {
   };
 
   const handleLaunch = async (mod: ModuleState) => {
+    setBusyId(mod.id);
     setStatusMessage(null);
     try {
       await launchModule(mod.id);
-      setStatusMessage({ type: "ok", text: `${mod.name} ayrı uygulama olarak başlatıldı.` });
+      const name = getModuleText(lang, mod).name;
+      setStatusMessage({ type: "ok", text: t(lang, "msgLaunched", { name }) });
       await loadSnapshot();
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleStop = async (mod: ModuleState) => {
+    setBusyId(mod.id);
+    setStatusMessage(null);
+    try {
+      const updated = await stopModule(mod.id);
+      setSnapshot(updated);
+      const name = getModuleText(lang, mod).name;
+      setStatusMessage({ type: "ok", text: t(lang, "msgStopped", { name }) });
+    } catch (err) {
+      setStatusMessage({ type: "err", text: String(err) });
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -165,6 +197,20 @@ export const App: React.FC = () => {
         <header className="hub-topbar">
           <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{t(lang, "hubSubtitle")}</span>
           <div className="hub-topbar-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              title={t(lang, "languageLabel")}
+              onClick={() =>
+                void handleSettingsChange({
+                  ...snapshot.settings,
+                  language: lang === "tr" ? "en" : "tr"
+                })
+              }
+            >
+              <Globe size={13} />
+              <span>{lang === "tr" ? "EN" : "TR"}</span>
+            </button>
             <button type="button" className="btn btn-sm" onClick={() => void loadSnapshot()}>
               <RefreshCw size={13} />
               <span>{t(lang, "refreshStatus")}</span>
@@ -182,6 +228,7 @@ export const App: React.FC = () => {
               onInstall={(m) => void handleInstall(m)}
               onUninstall={(m) => void handleUninstall(m)}
               onLaunch={(m) => void handleLaunch(m)}
+              onStop={(m) => void handleStop(m)}
               onOpenFolder={(m) => void handleOpenFolder(m)}
               onToggleAutostart={(m, next) => void handleToggleAutostart(m, next)}
             />

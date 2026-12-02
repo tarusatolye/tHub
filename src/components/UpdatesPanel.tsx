@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Download, DownloadCloud, ExternalLink, RefreshCw } from "lucide-react";
 import { checkModuleUpdates } from "../api/tauri";
-import { t } from "../i18n";
+import { getModuleText, t } from "../i18n";
 import type { LanguageId, ModuleState, ReleaseCheckResult } from "../types/hub";
 
 interface Props {
@@ -65,7 +65,9 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <span style={{ fontWeight: 600, color: "var(--text-strong)" }}>{item.name}</span>
+                  <span style={{ fontWeight: 600, color: "var(--text-strong)" }}>
+                    {mod ? getModuleText(lang, mod).name : item.name}
+                  </span>
                   <span className="badge mono">v{item.currentVersion}</span>
                   {item.id === "tarus-hub" || mod?.installed ? (
                     <span className="badge badge-success">{t(lang, "installedBadge")}</span>

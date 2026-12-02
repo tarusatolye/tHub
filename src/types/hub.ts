@@ -1,14 +1,15 @@
 export type ThemeId =
   | "system"
-  | "dark"
-  | "light"
-  | "emerald"
-  | "amethyst"
-  | "amber"
-  | "rose"
+  | "karanlik"
+  | "modern"
+  | "sage"
   | "ocean"
-  | "cyber"
-  | "coffee";
+  | "forest"
+  | "sunset"
+  | "violet"
+  | "sand"
+  | "dark"
+  | "light";
 
 export type LanguageId = "tr" | "en";
 

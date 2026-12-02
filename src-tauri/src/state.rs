@@ -119,7 +119,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması".to_string(),
             controls_note: "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.".to_string(),
             kind: "standalone".to_string(),
-            version: "0.1.0".to_string(),
+            version: "0.2.0".to_string(),
             exe_name: "Sesle.exe".to_string(),
             auto_start: false,
             installed: false,
@@ -130,7 +130,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             latest_version: None,
             update_available: false,
             supported_platforms: vec!["windows".to_string(), "linux".to_string(), "macos".to_string()],
-            platform_support_note: Some("Windows: WASAPI + APO EQ · Ayrı uygulama paketi".to_string()),
+            platform_support_note: Some("Windows: WASAPI + APO EQ · Simge durumu + Tarus Pencere".to_string()),
         },
         ModuleState {
             id: "indirme-yoneticisi".to_string(),

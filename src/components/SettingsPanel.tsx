@@ -4,15 +4,14 @@ import type { HubSettings, LanguageId, ThemeId } from "../types/hub";
 
 const THEMES: Array<{ id: ThemeId; label: string; color: string }> = [
   { id: "system", label: "Sistem", color: "#475569" },
-  { id: "dark", label: "Tarus Koyu", color: "#2563eb" },
-  { id: "light", label: "Tarus Açık", color: "#f8fafc" },
-  { id: "emerald", label: "Zümrüt", color: "#10b981" },
-  { id: "amethyst", label: "Ametist", color: "#8b5cf6" },
-  { id: "amber", label: "Kehribar", color: "#f59e0b" },
-  { id: "rose", label: "Gül", color: "#f43f5e" },
-  { id: "ocean", label: "Okyanus", color: "#0ea5e9" },
-  { id: "cyber", label: "Siber", color: "#06b6d4" },
-  { id: "coffee", label: "Kahve", color: "#c08457" }
+  { id: "karanlik", label: "Karanlık", color: "#2563eb" },
+  { id: "modern", label: "Modern", color: "#f1f5f9" },
+  { id: "sage", label: "Adaçayı", color: "#287b52" },
+  { id: "ocean", label: "Okyanus", color: "#3b82f6" },
+  { id: "forest", label: "Orman", color: "#059669" },
+  { id: "sunset", label: "Günbatımı", color: "#ea580c" },
+  { id: "violet", label: "Menekşe", color: "#d946ef" },
+  { id: "sand", label: "Kum", color: "#b45309" }
 ];
 
 interface Props {
@@ -39,9 +38,11 @@ export const SettingsPanel: React.FC<Props> = ({ lang, settings, onChange }) => 
 
         <div>
           <div style={{ fontWeight: 500, marginBottom: 8 }}>{t(lang, "themeLabel")}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
             {THEMES.map((th) => {
-              const active = settings.theme === th.id;
+              const normalizedTheme =
+                settings.theme === "dark" ? "karanlik" : settings.theme === "light" ? "modern" : settings.theme;
+              const active = normalizedTheme === th.id;
               return (
                 <button
                   key={th.id}
@@ -68,7 +69,7 @@ export const SettingsPanel: React.FC<Props> = ({ lang, settings, onChange }) => 
                       flexShrink: 0
                     }}
                   />
-                  <span style={{ fontSize: 11.5, color: "var(--text-primary)" }}>{th.label}</span>
+                  <span style={{ fontSize: 11.5, color: "var(--text-primary)" }}>{t(lang, `theme_${th.id}`)}</span>
                 </button>
               );
             })}

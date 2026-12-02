@@ -6,9 +6,25 @@ use crate::updater::ReleaseCheckResult;
 use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, State};
+use tauri::{AppHandle, Manager, State};
 
 struct AppState(Arc<Mutex<HubConfig>>);
+
+fn tray_labels(lang: &str) -> (&'static str, &'static str, &'static str) {
+    if lang == "en" {
+        ("Open Tarus Hub", "Quit", "Tarus Hub · Module Center")
+    } else {
+        ("Tarus Hub'ı Aç", "Çıkış", "Tarus Hub · Modül Merkezi")
+    }
+}
+
+fn build_tray_menu(app: &AppHandle, lang: &str) -> tauri::Result<(Menu<tauri::Wry>, &'static str)> {
+    let (open_lbl, quit_lbl, tip_lbl) = tray_labels(lang);
+    let open_hub = MenuItem::with_id(app, "open_hub", open_lbl, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", quit_lbl, true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open_hub, &quit])?;
+    Ok((menu, tip_lbl))
+}
 
 #[tauri::command]
 async fn get_hub_snapshot(state: State<'_, AppState>) -> Result<HubSnapshot, String> {
@@ -23,11 +39,13 @@ async fn get_hub_snapshot(state: State<'_, AppState>) -> Result<HubSnapshot, Str
 
 #[tauri::command]
 async fn update_hub_settings(
+    app: AppHandle,
     state: State<'_, AppState>,
     settings: HubSettings,
 ) -> Result<HubSnapshot, String> {
     let arc = Arc::clone(&state.0);
-    tauri::async_runtime::spawn_blocking(move || {
+    let new_lang = settings.language.clone();
+    let snap = tauri::async_runtime::spawn_blocking(move || {
         let mut cfg = arc.lock().unwrap();
         let prev_startup = cfg.settings.start_at_login;
         cfg.settings = settings;
@@ -38,7 +56,16 @@ async fn update_hub_settings(
         to_snapshot(&cfg)
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?;
+
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        if let Ok((menu, tip)) = build_tray_menu(&app, &new_lang) {
+            let _ = tray.set_menu(Some(menu));
+            let _ = tray.set_tooltip(Some(tip));
+        }
+    }
+
+    Ok(snap)
 }
 
 #[tauri::command]
@@ -77,6 +104,29 @@ async fn hub_launch_module(state: State<'_, AppState>, module_id: String) -> Res
     tauri::async_runtime::spawn_blocking(move || updater::launch_module(&settings, &m))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn hub_stop_module(
+    state: State<'_, AppState>,
+    module_id: String,
+) -> Result<HubSnapshot, String> {
+    let arc = Arc::clone(&state.0);
+    let m = {
+        let cfg = arc.lock().unwrap();
+        cfg.modules
+            .iter()
+            .find(|m| m.id == module_id)
+            .cloned()
+            .ok_or_else(|| "Modül bulunamadı.".to_string())?
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        updater::stop_module(&m)?;
+        let cfg = arc.lock().unwrap();
+        Ok::<HubSnapshot, String>(to_snapshot(&cfg))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -200,9 +250,8 @@ pub fn run() {
                 }
             });
 
-            let open_hub = MenuItem::with_id(app, "open_hub", "Tarus Hub'ı Aç", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Çıkış", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open_hub, &quit])?;
+            let init_lang = initial.lock().unwrap().settings.language.clone();
+            let (menu, tip_lbl) = build_tray_menu(app.handle(), &init_lang)?;
 
             let tray_bytes: &[u8] = {
                 #[cfg(target_os = "windows")]
@@ -244,9 +293,9 @@ pub fn run() {
                 }
             };
 
-            let mut tray_builder = TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::with_id("main-tray")
                 .menu(&menu)
-                .tooltip("Tarus Hub · Modül Merkezi");
+                .tooltip(tip_lbl);
             if let Ok(tray_img) = tauri::image::Image::from_bytes(tray_bytes) {
                 tray_builder = tray_builder.icon(tray_img);
             } else if let Some(icon) = app.default_window_icon() {
@@ -287,6 +336,7 @@ pub fn run() {
             update_hub_settings,
             set_module_autostart,
             hub_launch_module,
+            hub_stop_module,
             hub_install_module,
             hub_uninstall_module,
             hub_open_module_folder,

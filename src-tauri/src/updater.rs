@@ -231,9 +231,14 @@ fn find_local_staged_source(m: &ModuleState) -> Option<PathBuf> {
             }
         }
         if m.id == "sesle" {
-            let release_exe = base.join("sesle").join("src-tauri").join("target").join("release").join("sesle.exe");
-            if release_exe.is_file() {
-                return Some(release_exe);
+            for candidate in [
+                base.join("sesle").join("dist").join("Sesle.exe"),
+                base.join("sesle").join("native").join("dist").join("Sesle.exe"),
+                base.join("sesle").join("src-tauri").join("target").join("release").join("sesle.exe"),
+            ] {
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
             }
         }
         let sibling = base.join(&m.id).join(&m.exe_name);
@@ -346,6 +351,75 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState) -> Result<String,
     }
 }
 
+pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
+    let target_lower = m.exe_name.to_lowercase();
+    let mut stopped = 0usize;
+
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+            TH32CS_SNAPPROCESS,
+        };
+        use windows::Win32::System::Threading::{
+            OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+            PROCESS_TERMINATE,
+        };
+
+        let mut pids = Vec::new();
+        unsafe {
+            if let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+                let mut entry = PROCESSENTRY32W {
+                    dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                    ..Default::default()
+                };
+                if Process32FirstW(snap, &mut entry).is_ok() {
+                    loop {
+                        let len = entry
+                            .szExeFile
+                            .iter()
+                            .position(|&c| c == 0)
+                            .unwrap_or(entry.szExeFile.len());
+                        let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase();
+                        if name == target_lower {
+                            pids.push(entry.th32ProcessID);
+                        }
+                        if Process32NextW(snap, &mut entry).is_err() {
+                            break;
+                        }
+                    }
+                }
+                let _ = CloseHandle(snap);
+            }
+
+            for pid in pids {
+                if let Ok(handle) = OpenProcess(PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid) {
+                    if TerminateProcess(handle, 0).is_ok() {
+                        let _ = WaitForSingleObject(handle, 2000);
+                        stopped += 1;
+                    }
+                    let _ = CloseHandle(handle);
+                }
+            }
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Ok(status) = std::process::Command::new("pkill")
+            .args(["-f", &target_lower])
+            .status()
+        {
+            if status.success() {
+                stopped = 1;
+            }
+        }
+    }
+
+    Ok(stopped)
+}
+
 pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<String, String> {
     let managed_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
     if !managed_dir.exists() {
@@ -356,14 +430,12 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
     }
 
     if running_process_names().contains(&m.exe_name.to_lowercase()) {
-        return Err(format!(
-            "{} şu anda çalışıyor. Kaldırmadan önce {} uygulamasını kapatın.",
-            m.name, m.exe_name
-        ));
+        let _ = stop_module(m);
+        std::thread::sleep(std::time::Duration::from_millis(250));
     }
 
     fs::remove_dir_all(&managed_dir)
-        .map_err(|e| format!("Modül klasörü kaldırılamadı: {}", e))?;
+        .map_err(|e| format!("Modül klasörü kaldırılamadı ({}). Çalışan pencere varsa kapatıp tekrar deneyin.", e))?;
     Ok(managed_dir.to_string_lossy().to_string())
 }
 

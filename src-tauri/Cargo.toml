@@ -1,6 +1,6 @@
 [package]
 name = "tarus-hub"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tarus Hub - Modular desktop control center (Parla, Sesle)"
 authors = ["Tarus <yazilim@tarus.tr>"]
 edition = "2021"
@@ -22,5 +22,6 @@ windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_Registry",
+  "Win32_System_Threading",
   "Win32_UI_WindowsAndMessaging"
 ] }

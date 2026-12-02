@@ -12,10 +12,12 @@ import {
   HardDriveDownload,
   Info,
   Monitor,
+  Play,
+  Square,
   Trash2,
   Volume2
 } from "lucide-react";
-import { t } from "../i18n";
+import { getModuleText, t } from "../i18n";
 import type { LanguageId, ModuleState } from "../types/hub";
 
 interface Props {
@@ -26,6 +28,7 @@ interface Props {
   onInstall: (m: ModuleState) => void;
   onUninstall: (m: ModuleState) => void;
   onLaunch: (m: ModuleState) => void;
+  onStop: (m: ModuleState) => void;
   onOpenFolder: (m: ModuleState) => void;
   onToggleAutostart: (m: ModuleState, next: boolean) => void;
 }
@@ -61,6 +64,7 @@ export const HubOverview: React.FC<Props> = ({
   onInstall,
   onUninstall,
   onLaunch,
+  onStop,
   onOpenFolder,
   onToggleAutostart
 }) => {
@@ -139,6 +143,7 @@ export const HubOverview: React.FC<Props> = ({
             {visibleStandalones.map((m) => {
               const isBusy = busyId === m.id;
               const confirmingUninstall = confirmUninstallId === m.id;
+              const copy = getModuleText(lang, m);
               return (
                 <div
                   key={m.id}
@@ -166,7 +171,7 @@ export const HubOverview: React.FC<Props> = ({
                         <div>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <span style={{ fontWeight: 600, fontSize: 13.5, color: "var(--text-strong)" }}>
-                              {m.name}
+                              {copy.name}
                             </span>
                             <span className="badge mono">v{m.version}</span>
                             {m.installed ? (
@@ -179,7 +184,7 @@ export const HubOverview: React.FC<Props> = ({
                             )}
                             {m.running && <span className="badge">{t(lang, "runningBadge")}</span>}
                           </div>
-                          <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4 }}>{m.tagline}</p>
+                          <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4 }}>{copy.tagline}</p>
                         </div>
                       </div>
                     </div>
@@ -194,7 +199,7 @@ export const HubOverview: React.FC<Props> = ({
                         padding: "6px 9px"
                       }}
                     >
-                      {m.controlsNote}
+                      {copy.controlsNote}
                     </div>
 
                     {m.installPath && (
@@ -213,6 +218,51 @@ export const HubOverview: React.FC<Props> = ({
                       </div>
                     )}
                   </div>
+
+                  {confirmingUninstall && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                        padding: "8px 10px",
+                        borderRadius: 7,
+                        border: "1px solid var(--danger)",
+                        background: "var(--bg-input)"
+                      }}
+                    >
+                      <span style={{ fontSize: 11.5, color: "var(--text-primary)" }}>
+                        {m.running ? t(lang, "confirmUninstallRunning") : t(lang, "confirmUninstallStopped")}
+                      </span>
+                      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={isBusy}
+                          onClick={() => setConfirmUninstallId(null)}
+                        >
+                          {t(lang, "cancelBtn")}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          style={{
+                            borderColor: "var(--danger)",
+                            color: "#fff",
+                            background: "var(--danger)"
+                          }}
+                          disabled={isBusy}
+                          onClick={() => {
+                            setConfirmUninstallId(null);
+                            onUninstall(m);
+                          }}
+                        >
+                          <Trash2 size={12} />
+                          <span>{t(lang, "confirmUninstallBtn")}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   <div
                     style={{
@@ -260,41 +310,55 @@ export const HubOverview: React.FC<Props> = ({
                             <button
                               type="button"
                               className="btn btn-sm"
-                              style={
-                                confirmingUninstall
-                                  ? { borderColor: "var(--danger)", color: "var(--danger)" }
-                                  : undefined
-                              }
                               disabled={isBusy}
-                              onClick={() => {
-                                if (confirmingUninstall) {
-                                  setConfirmUninstallId(null);
-                                  onUninstall(m);
-                                } else {
-                                  setConfirmUninstallId(m.id);
-                                }
-                              }}
+                              onClick={() =>
+                                setConfirmUninstallId(confirmingUninstall ? null : m.id)
+                              }
                             >
                               <Trash2 size={13} />
-                              <span>{confirmingUninstall ? "?" : t(lang, "uninstallModule")}</span>
+                              <span>{t(lang, "uninstallModule")}</span>
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-primary"
-                            disabled={isBusy}
-                            onClick={() => onLaunch(m)}
-                          >
-                            <span>{t(lang, "launchApp")}</span>
-                            <ArrowUpRight size={13} />
-                          </button>
+                          {m.running ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={isBusy}
+                                onClick={() => onLaunch(m)}
+                              >
+                                <ArrowUpRight size={13} />
+                                <span>{t(lang, "openApp")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
+                                disabled={isBusy}
+                                onClick={() => onStop(m)}
+                              >
+                                <Square size={11} fill="currentColor" />
+                                <span>{t(lang, "stopApp")}</span>
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={isBusy}
+                              onClick={() => onLaunch(m)}
+                            >
+                              <Play size={12} fill="currentColor" />
+                              <span>{t(lang, "launchApp")}</span>
+                            </button>
+                          )}
                         </div>
                       </>
                     ) : (
                       <>
                         <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                          {m.platformSupportNote ?? m.exeName}
+                          {copy.platformSupportNote ?? m.exeName}
                         </span>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           {m.repoSlug && (
@@ -335,18 +399,21 @@ export const HubOverview: React.FC<Props> = ({
             {t(lang, "plannedModulesTitle")}
           </h2>
           <div className="grid-3">
-            {planned.map((m) => (
-              <div key={m.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 8, opacity: 0.82 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-strong)", fontWeight: 600 }}>
-                    {getModuleIcon(m.id)}
-                    <span>{m.name}</span>
+            {planned.map((m) => {
+              const copy = getModuleText(lang, m);
+              return (
+                <div key={m.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 8, opacity: 0.82 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text-strong)", fontWeight: 600 }}>
+                      {getModuleIcon(m.id)}
+                      <span>{copy.name}</span>
+                    </div>
+                    <span className="badge badge-muted">{t(lang, "plannedBadge")}</span>
                   </div>
-                  <span className="badge badge-muted">{t(lang, "plannedBadge")}</span>
+                  <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>{copy.tagline}</p>
                 </div>
-                <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>{m.tagline}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
