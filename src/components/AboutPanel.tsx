@@ -106,6 +106,16 @@ export const AboutPanel: React.FC<Props> = ({ lang, hubVersion }) => {
             >
               yazilim@tarus.tr
             </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ color: "var(--link-blue)" }}
+              onClick={() =>
+                void openExternalUrl("https://github.com/tarusatolye/tarus-hub/blob/main/KULLANIM-SOZLESMESI.md")
+              }
+            >
+              Kullanım Sözleşmesi
+            </button>
           </div>
         </div>
       </div>

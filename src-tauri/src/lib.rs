@@ -133,6 +133,7 @@ async fn hub_stop_module(
 async fn hub_install_module(
     state: State<'_, AppState>,
     module_id: String,
+    mode: Option<String>,
 ) -> Result<HubSnapshot, String> {
     let arc = Arc::clone(&state.0);
     let (settings, module) = {
@@ -146,7 +147,12 @@ async fn hub_install_module(
         (cfg.settings.clone(), m)
     };
     tauri::async_runtime::spawn_blocking(move || {
-        updater::install_module(&settings, &module)?;
+        let mode = match mode.as_deref() {
+            Some("installed") => "installed".to_string(),
+            Some("portable") => "portable".to_string(),
+            _ => settings.install_mode.clone(),
+        };
+        updater::install_module(&settings, &module, &mode)?;
         let cfg = arc.lock().unwrap();
         Ok::<HubSnapshot, String>(to_snapshot(&cfg))
     })
@@ -246,18 +252,30 @@ fn hub_open_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+pub fn uninstall_cli(id: &str) -> i32 {
+    match updater::uninstall_cli(id) {
+        Ok(_) => 0,
+        Err(e) => {
+            eprintln!("{}", e);
+            1
+        }
+    }
+}
+
 pub fn probe_cli() {
     let cfg = load_config();
     let snap = to_snapshot(&cfg);
     println!("Tarus Hub {} ({})", snap.hub_version, snap.platform);
     println!("Modules Dir: {}", snap.settings.modules_dir);
+    println!("Install Mode: {}", snap.settings.install_mode);
     for m in &snap.modules {
         println!(
-            " - {} [{}] kind={} installed={} running={} path={}",
+            " - {} [{}] kind={} installed={} installKind={} running={} path={}",
             m.name,
             m.id,
             m.kind,
             m.installed,
+            m.install_kind.as_deref().unwrap_or("-"),
             m.running,
             m.install_path.as_deref().unwrap_or("-")
         );

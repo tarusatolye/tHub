@@ -2,16 +2,23 @@ import React, { useState } from "react";
 import { Download, DownloadCloud, ExternalLink, RefreshCw } from "lucide-react";
 import { checkModuleUpdates, openExternalUrl } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
-import type { LanguageId, ModuleState, ReleaseCheckResult } from "../types/hub";
+import type { InstallMode, LanguageId, ModuleState, ReleaseCheckResult } from "../types/hub";
 
 interface Props {
   lang: LanguageId;
   hubVersion: string;
   modules: ModuleState[];
-  onInstallOrUpdate: (m: ModuleState) => void;
+  defaultInstallMode: InstallMode;
+  onInstallOrUpdate: (m: ModuleState, mode?: InstallMode) => void;
 }
 
-export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onInstallOrUpdate }) => {
+export const UpdatesPanel: React.FC<Props> = ({
+  lang,
+  hubVersion,
+  modules,
+  defaultInstallMode,
+  onInstallOrUpdate
+}) => {
   const [checking, setChecking] = useState(false);
   const [results, setResults] = useState<ReleaseCheckResult[]>([]);
 
@@ -70,7 +77,12 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
                   </span>
                   <span className="badge mono">{item.currentVersion}</span>
                   {item.id === "tarus-hub" || mod?.installed ? (
-                    <span className="badge badge-success">{t(lang, "installedBadge")}</span>
+                    <>
+                      <span className="badge badge-success">{t(lang, "installedBadge")}</span>
+                      {mod?.installKind === "portable" && (
+                        <span className="badge badge-muted">{t(lang, "portableBadge")}</span>
+                      )}
+                    </>
                   ) : (
                     <span className="badge badge-muted">{t(lang, "notInstalledBadge")}</span>
                   )}
@@ -85,11 +97,33 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {mod && (!mod.installed || item.hasUpdate) && (
+                {mod && !mod.installed && (
+                  <>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${defaultInstallMode === "installed" ? "btn-primary" : ""}`}
+                      title={t(lang, "installTitleInstalled")}
+                      onClick={() => onInstallOrUpdate(mod, "installed")}
+                    >
+                      <Download size={12} />
+                      <span>{t(lang, "installModule")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${defaultInstallMode === "portable" ? "btn-primary" : ""}`}
+                      title={t(lang, "installTitlePortable")}
+                      onClick={() => onInstallOrUpdate(mod, "portable")}
+                    >
+                      <Download size={12} />
+                      <span>{t(lang, "installPortable")}</span>
+                    </button>
+                  </>
+                )}
+                {mod && mod.installed && item.hasUpdate && (
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"
-                    onClick={() => onInstallOrUpdate(mod)}
+                    onClick={() => onInstallOrUpdate(mod, mod.installKind ?? defaultInstallMode)}
                   >
                     <Download size={12} />
                     <span>{t(lang, "installModule")}</span>

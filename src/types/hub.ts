@@ -15,6 +15,8 @@ export type LanguageId = "tr" | "en";
 
 export type ModuleKind = "standalone" | "planned";
 
+export type InstallMode = "installed" | "portable";
+
 export interface ModuleState {
   id: string;
   name: string;
@@ -27,6 +29,7 @@ export interface ModuleState {
   installed: boolean;
   installPath?: string;
   managedByHub: boolean;
+  installKind?: InstallMode;
   running: boolean;
   repoSlug?: string;
   latestVersion?: string;
@@ -42,6 +45,7 @@ export interface HubSettings {
   startAtLogin: boolean;
   autoCheckUpdates: boolean;
   modulesDir: string;
+  installMode: InstallMode;
 }
 
 export interface ReleaseCheckResult {

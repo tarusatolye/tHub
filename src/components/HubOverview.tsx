@@ -17,14 +17,15 @@ import {
 } from "lucide-react";
 import { openExternalUrl } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
-import type { LanguageId, ModuleState } from "../types/hub";
+import type { InstallMode, LanguageId, ModuleState } from "../types/hub";
 
 interface Props {
   lang: LanguageId;
   modules: ModuleState[];
   busyId: string | null;
+  defaultInstallMode: InstallMode;
   onRefresh: () => void;
-  onInstall: (m: ModuleState) => void;
+  onInstall: (m: ModuleState, mode?: InstallMode) => void;
   onUninstall: (m: ModuleState) => void;
   onLaunch: (m: ModuleState) => void;
   onStop: (m: ModuleState) => void;
@@ -83,6 +84,7 @@ export const HubOverview: React.FC<Props> = ({
   lang,
   modules,
   busyId,
+  defaultInstallMode,
   onRefresh,
   onInstall,
   onUninstall,
@@ -185,10 +187,15 @@ export const HubOverview: React.FC<Props> = ({
                           </span>
                           <span className="badge mono">{m.version}</span>
                           {m.installed ? (
-                            <span className="badge badge-success">
-                              <CheckCircle2 size={10} />
-                              {t(lang, "installedBadge")}
-                            </span>
+                            <>
+                              <span className="badge badge-success">
+                                <CheckCircle2 size={10} />
+                                {t(lang, "installedBadge")}
+                              </span>
+                              {m.installKind === "portable" && (
+                                <span className="badge badge-muted">{t(lang, "portableBadge")}</span>
+                              )}
+                            </>
                           ) : (
                             <span className="badge badge-muted">{t(lang, "notInstalledBadge")}</span>
                           )}
@@ -348,17 +355,28 @@ export const HubOverview: React.FC<Props> = ({
                         borderTop: "1px solid var(--border-subtle)",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        flexWrap: "wrap"
+                        flexWrap: "nowrap"
                       }}
                     >
-                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                      <span
+                        title={copy.platformSupportNote ?? m.exeName}
+                        style={{
+                          fontSize: 11,
+                          color: "var(--text-muted)",
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap"
+                        }}
+                      >
                         {copy.platformSupportNote ?? m.exeName}
                       </span>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
                         {m.repoSlug && (
                           <button
                             type="button"
                             className="btn btn-sm"
+                            style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
                             onClick={() => void openExternalUrl(`https://github.com/${m.repoSlug}/releases`)}
                           >
                             <span>{t(lang, "releasesBtn")}</span>
@@ -367,12 +385,25 @@ export const HubOverview: React.FC<Props> = ({
                         )}
                         <button
                           type="button"
-                          className="btn btn-sm btn-primary"
+                          className={`btn btn-sm ${defaultInstallMode === "installed" ? "btn-primary" : ""}`}
+                          style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
+                          title={t(lang, "installTitleInstalled")}
                           disabled={isBusy}
-                          onClick={() => onInstall(m)}
+                          onClick={() => onInstall(m, "installed")}
                         >
-                          <Download size={13} />
+                          <Download size={12} />
                           <span>{isBusy ? t(lang, "installingModule") : t(lang, "installModule")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${defaultInstallMode === "portable" ? "btn-primary" : ""}`}
+                          style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
+                          title={t(lang, "installTitlePortable")}
+                          disabled={isBusy}
+                          onClick={() => onInstall(m, "portable")}
+                        >
+                          <Download size={12} />
+                          <span>{isBusy ? t(lang, "installingModule") : t(lang, "installPortable")}</span>
                         </button>
                       </div>
                     </div>

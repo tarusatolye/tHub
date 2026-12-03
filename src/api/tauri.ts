@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { HubSettings, HubSnapshot, ReleaseCheckResult } from "../types/hub";
+import type { HubSettings, HubSnapshot, InstallMode, ReleaseCheckResult } from "../types/hub";
 
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -14,7 +14,8 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     accentColorHex: "",
     startAtLogin: false,
     autoCheckUpdates: true,
-    modulesDir: "%LOCALAPPDATA%\\Tarus\\Modules"
+    modulesDir: "%LOCALAPPDATA%\\Tarus\\Modules",
+    installMode: "portable"
   },
   modules: [
     {
@@ -80,9 +81,9 @@ export async function stopModule(moduleId: string): Promise<HubSnapshot> {
   return invoke<HubSnapshot>("hub_stop_module", { moduleId });
 }
 
-export async function installModule(moduleId: string): Promise<HubSnapshot> {
+export async function installModule(moduleId: string, mode?: InstallMode): Promise<HubSnapshot> {
   if (!isTauriRuntime()) return INITIAL_SNAPSHOT;
-  return invoke<HubSnapshot>("hub_install_module", { moduleId });
+  return invoke<HubSnapshot>("hub_install_module", { moduleId, mode });
 }
 
 export async function uninstallModule(moduleId: string): Promise<HubSnapshot> {

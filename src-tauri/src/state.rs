@@ -21,6 +21,8 @@ pub struct ModuleState {
     #[serde(default)]
     pub managed_by_hub: bool,
     #[serde(default)]
+    pub install_kind: Option<String>, // "installed" | "portable"
+    #[serde(default)]
     pub running: bool,
     pub repo_slug: Option<String>,
     pub latest_version: Option<String>,
@@ -41,6 +43,8 @@ pub struct HubSettings {
     pub auto_check_updates: bool,
     #[serde(default = "default_modules_dir")]
     pub modules_dir: String,
+    #[serde(default = "default_install_mode")]
+    pub install_mode: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -57,6 +61,10 @@ pub struct HubSnapshot {
     pub hub_version: String,
     pub settings: HubSettings,
     pub modules: Vec<ModuleState>,
+}
+
+pub fn default_install_mode() -> String {
+    "portable".to_string()
 }
 
 pub fn default_modules_dir() -> String {
@@ -108,6 +116,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: Some("tarusatolye/parla".to_string()),
             latest_version: None,
@@ -127,6 +136,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: Some("tarusatolye/sesle".to_string()),
             latest_version: None,
@@ -146,6 +156,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: Some("tarusatolye/indirme-yoneticisi".to_string()),
             latest_version: None,
@@ -165,6 +176,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: Some("tarusatolye/sikistirma-yoneticisi".to_string()),
             latest_version: None,
@@ -184,6 +196,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: None,
             latest_version: None,
@@ -203,6 +216,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: None,
             latest_version: None,
@@ -222,6 +236,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             installed: false,
             install_path: None,
             managed_by_hub: false,
+            install_kind: None,
             running: false,
             repo_slug: None,
             latest_version: None,
@@ -241,6 +256,7 @@ pub fn default_config() -> HubConfig {
             start_at_login: false,
             auto_check_updates: true,
             modules_dir: default_modules_dir(),
+            install_mode: default_install_mode(),
         },
         modules: default_modules(),
     }
@@ -288,6 +304,9 @@ pub fn load_config() -> HubConfig {
                 }
             }
             parsed.modules = merged;
+            if parsed.settings.install_mode != "installed" && parsed.settings.install_mode != "portable" {
+                parsed.settings.install_mode = default_install_mode();
+            }
             if parsed.settings.modules_dir.trim().is_empty() {
                 parsed.settings.modules_dir = defaults.settings.modules_dir;
             }

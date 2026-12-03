@@ -147,17 +147,27 @@ pub fn refresh_module_runtime_status(settings: &HubSettings, modules: &mut [Modu
             m.installed = false;
             m.install_path = None;
             m.managed_by_hub = false;
+            m.install_kind = None;
             m.running = false;
             continue;
         }
         if let Some((path, managed)) = detect_module_binary(settings, m) {
             m.installed = true;
             m.install_path = Some(path.to_string_lossy().to_string());
-            m.managed_by_hub = managed;
+            let hub_installed = !managed && is_hub_installed_kind(m, &path);
+            m.managed_by_hub = managed || hub_installed;
+            m.install_kind = if hub_installed {
+                Some("installed".to_string())
+            } else if managed {
+                Some("portable".to_string())
+            } else {
+                None
+            };
         } else {
             m.installed = false;
             m.install_path = None;
             m.managed_by_hub = false;
+            m.install_kind = None;
         }
         m.running = running.contains(&m.exe_name.to_lowercase());
     }
@@ -322,14 +332,10 @@ fn try_install_from_github(m: &ModuleState, dest_dir: &Path, dest_exe: &Path) ->
     Ok(dest_exe.to_string_lossy().to_string())
 }
 
-pub fn install_module(settings: &HubSettings, m: &ModuleState) -> Result<String, String> {
-    if m.kind == "planned" {
-        return Err(format!("{} henüz planlanan bir modüldür.", m.name));
-    }
-
-    let dest_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
-    fs::create_dir_all(&dest_dir).map_err(|e| format!("Modül klasörü oluşturulamadı: {}", e))?;
+fn install_into(m: &ModuleState, dest_dir: &Path) -> Result<String, String> {
+    fs::create_dir_all(dest_dir).map_err(|e| format!("Modül klasörü oluşturulamadı: {}", e))?;
     let dest_exe = dest_dir.join(&m.exe_name);
+    let dest_dir = dest_dir.to_path_buf();
 
     // 1. Prefer GitHub Releases so installs and updates always pull latest published assets
     match try_install_from_github(m, &dest_dir, &dest_exe) {
@@ -423,9 +429,16 @@ pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
 
 pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<String, String> {
     let managed_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
-    if !managed_dir.exists() {
+    let installed_dir = installed_dir_for(m);
+    let has_installed = installed_dir
+        .as_ref()
+        .map(|d| d.exists() && uninstall_key_exists(&m.id))
+        .unwrap_or(false);
+    let has_portable = managed_dir.exists();
+
+    if !has_portable && !has_installed {
         return Err(format!(
-            "{} Hub modül klasöründe değil (harici konumda kurulu olabilir); mevcut dosyalarınıza dokunulmadı.",
+            "{} Hub tarafından kurulmamış (harici konumda kurulu olabilir); mevcut dosyalarınıza dokunulmadı.",
             m.name
         ));
     }
@@ -435,9 +448,256 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
         std::thread::sleep(std::time::Duration::from_millis(250));
     }
 
-    fs::remove_dir_all(&managed_dir)
-        .map_err(|e| format!("Modül klasörü kaldırılamadı ({}). Çalışan pencere varsa kapatıp tekrar deneyin.", e))?;
-    Ok(managed_dir.to_string_lossy().to_string())
+    let mut removed: Vec<String> = Vec::new();
+
+    if has_installed {
+        if let Some(dir) = installed_dir.as_ref() {
+            fs::remove_dir_all(dir).map_err(|e| {
+                format!(
+                    "Modül klasörü kaldırılamadı ({}). Çalışan pencere varsa kapatıp tekrar deneyin.",
+                    e
+                )
+            })?;
+            removed.push(dir.to_string_lossy().to_string());
+        }
+        remove_start_menu_shortcut(m);
+        remove_uninstall_entry(&m.id);
+    }
+
+    if has_portable {
+        fs::remove_dir_all(&managed_dir).map_err(|e| {
+            format!(
+                "Modül klasörü kaldırılamadı ({}). Çalışan pencere varsa kapatıp tekrar deneyin.",
+                e
+            )
+        })?;
+        removed.push(managed_dir.to_string_lossy().to_string());
+    }
+
+    Ok(removed.join("; "))
+}
+
+// ---------------------------------------------------------------------------
+// "Kurulu" (installed) mode helpers: %LOCALAPPDATA%\Programs\<Name>, Start Menu
+// shortcut and HKCU uninstall entry. Portable mode touches none of these.
+// ---------------------------------------------------------------------------
+
+fn programs_folder_name(m: &ModuleState) -> String {
+    match m.id.as_str() {
+        "indirme-yoneticisi" => "Indirme Yoneticisi".to_string(),
+        "sikistirma-yoneticisi" => "Sikistirma Yoneticisi".to_string(),
+        _ => m.name.clone(),
+    }
+}
+
+fn installed_dir_for(m: &ModuleState) -> Option<PathBuf> {
+    let local = std::env::var("LOCALAPPDATA").ok()?;
+    Some(PathBuf::from(local).join("Programs").join(programs_folder_name(m)))
+}
+
+fn is_hub_installed_kind(m: &ModuleState, path: &Path) -> bool {
+    match installed_dir_for(m) {
+        Some(dir) => path.starts_with(&dir) && uninstall_key_exists(&m.id),
+        None => false,
+    }
+}
+
+fn uninstall_subkey(id: &str) -> String {
+    format!(
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Tarus-{}",
+        id
+    )
+}
+
+fn uninstall_key_exists(id: &str) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::System::Registry::{RegCloseKey, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_READ};
+        let sub: Vec<u16> = format!("{}\0", uninstall_subkey(id)).encode_utf16().collect();
+        let mut hkey = HKEY::default();
+        unsafe {
+            if RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                windows::core::PCWSTR(sub.as_ptr()),
+                0,
+                KEY_READ,
+                &mut hkey,
+            )
+            .is_ok()
+            {
+                let _ = RegCloseKey(hkey);
+                return true;
+            }
+        }
+        false
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = id;
+        false
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn run_hidden(cmd: &mut std::process::Command) -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    cmd.creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+fn start_menu_shortcut_path(m: &ModuleState) -> Option<PathBuf> {
+    let appdata = std::env::var("APPDATA").ok()?;
+    Some(
+        PathBuf::from(appdata)
+            .join("Microsoft")
+            .join("Windows")
+            .join("Start Menu")
+            .join("Programs")
+            .join(format!("{}.lnk", m.name)),
+    )
+}
+
+fn remove_start_menu_shortcut(m: &ModuleState) {
+    if let Some(lnk) = start_menu_shortcut_path(m) {
+        let _ = fs::remove_file(lnk);
+    }
+}
+
+fn remove_uninstall_entry(id: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::System::Registry::{RegDeleteTreeW, HKEY_CURRENT_USER};
+        let sub: Vec<u16> = format!("{}\0", uninstall_subkey(id)).encode_utf16().collect();
+        unsafe {
+            let _ = RegDeleteTreeW(HKEY_CURRENT_USER, windows::core::PCWSTR(sub.as_ptr()));
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = id;
+}
+
+#[cfg(target_os = "windows")]
+fn create_start_menu_shortcut(m: &ModuleState, exe: &Path, work_dir: &Path) -> Result<(), String> {
+    let lnk = start_menu_shortcut_path(m).ok_or_else(|| "APPDATA bulunamadı.".to_string())?;
+    if let Some(parent) = lnk.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let script = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:TH_LNK);\
+                  $s.TargetPath=$env:TH_TARGET;$s.WorkingDirectory=$env:TH_DIR;\
+                  $s.Description=$env:TH_DESC;$s.IconLocation=$env:TH_TARGET+',0';$s.Save()";
+    let ok = run_hidden(
+        std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+            .env("TH_LNK", &lnk)
+            .env("TH_TARGET", exe)
+            .env("TH_DIR", work_dir)
+            .env("TH_DESC", &m.name),
+    );
+    if ok && lnk.is_file() {
+        Ok(())
+    } else {
+        Err("Başlat menüsü kısayolu oluşturulamadı.".to_string())
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn register_uninstall_entry(m: &ModuleState, install_dir: &Path) -> Result<(), String> {
+    let hub = std::env::current_exe().map_err(|e| e.to_string())?;
+    let key = format!("HKCU\\{}", uninstall_subkey(&m.id));
+    let uninstall_cmd = format!("\"{}\" --uninstall {}", hub.to_string_lossy(), m.id);
+    let icon = install_dir.join(&m.exe_name);
+    let strings: [(&str, String); 6] = [
+        ("DisplayName", m.name.clone()),
+        ("DisplayVersion", m.version.clone()),
+        ("Publisher", "tarusatolye".to_string()),
+        ("InstallLocation", install_dir.to_string_lossy().to_string()),
+        ("UninstallString", uninstall_cmd),
+        ("DisplayIcon", icon.to_string_lossy().to_string()),
+    ];
+    for (name, val) in strings.iter() {
+        let ok = run_hidden(std::process::Command::new("reg.exe").args([
+            "add", &key, "/v", name, "/t", "REG_SZ", "/d", val, "/f",
+        ]));
+        if !ok {
+            return Err(format!("Kayıt defteri girdisi yazılamadı ({}).", name));
+        }
+    }
+    for name in ["NoModify", "NoRepair"] {
+        let _ = run_hidden(std::process::Command::new("reg.exe").args([
+            "add", &key, "/v", name, "/t", "REG_DWORD", "/d", "1", "/f",
+        ]));
+    }
+    Ok(())
+}
+
+/// Remove only the binaries of the other install kind (keeps user data folders).
+fn remove_binaries_only(dir: &Path, m: &ModuleState) {
+    let _ = fs::remove_file(dir.join(&m.exe_name));
+    let _ = fs::remove_file(dir.join("WebView2Loader.dll"));
+    let _ = fs::remove_file(dir.join("portable.flag"));
+}
+
+pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Result<String, String> {
+    if m.kind == "planned" {
+        return Err(format!("{} henüz planlanan bir modüldür.", m.name));
+    }
+
+    if mode == "installed" {
+        #[cfg(target_os = "windows")]
+        {
+            let dir = installed_dir_for(m).ok_or_else(|| "LOCALAPPDATA bulunamadı.".to_string())?;
+            let exe = install_into(m, &dir)?;
+            // Installed mode must not look portable.
+            let _ = fs::remove_file(dir.join("portable.flag"));
+            let exe_path = PathBuf::from(&exe);
+            if let Err(e) = create_start_menu_shortcut(m, &exe_path, &dir) {
+                return Err(format!("{} kuruldu ancak {}", m.name, e));
+            }
+            register_uninstall_entry(m, &dir)?;
+            // Switching from portable: drop the old portable binaries so detection is unambiguous.
+            let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
+            if portable_dir.exists() {
+                remove_binaries_only(&portable_dir, m);
+            }
+            return Ok(exe);
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            return Err("Kurulu mod yalnızca Windows'ta desteklenir; Portable kullanın.".to_string());
+        }
+    }
+
+    // Portable
+    let dest_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
+    let exe = install_into(m, &dest_dir)?;
+    let _ = fs::write(dest_dir.join("portable.flag"), b"");
+    // Switching from installed: remove the registered install.
+    if let Some(dir) = installed_dir_for(m) {
+        if dir.exists() && uninstall_key_exists(&m.id) {
+            if running_process_names().contains(&m.exe_name.to_lowercase()) {
+                let _ = stop_module(m);
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+            let _ = fs::remove_dir_all(&dir);
+            remove_start_menu_shortcut(m);
+            remove_uninstall_entry(&m.id);
+        }
+    }
+    Ok(exe)
+}
+
+/// CLI entry (`tarus-hub.exe --uninstall <id>`), used by the Windows Apps list entry.
+pub fn uninstall_cli(id: &str) -> Result<String, String> {
+    let cfg = crate::state::load_config();
+    let m = cfg
+        .modules
+        .iter()
+        .find(|m| m.id == id)
+        .ok_or_else(|| "Modül bulunamadı.".to_string())?;
+    uninstall_module(&cfg.settings, m)
 }
 
 pub fn apply_windows_startup(enabled: bool) {

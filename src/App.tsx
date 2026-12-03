@@ -15,7 +15,7 @@ import { HubOverview } from "./components/HubOverview";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { UpdatesPanel } from "./components/UpdatesPanel";
 import { getModuleText, t } from "./i18n";
-import type { HubSettings, HubSnapshot, ModuleState, ThemeId } from "./types/hub";
+import type { HubSettings, HubSnapshot, InstallMode, ModuleState, ThemeId } from "./types/hub";
 
 type TabId = "modules" | "updates" | "settings" | "about";
 
@@ -90,11 +90,11 @@ export const App: React.FC = () => {
     setSnapshot(updated);
   };
 
-  const handleInstall = async (mod: ModuleState) => {
+  const handleInstall = async (mod: ModuleState, mode?: InstallMode) => {
     setBusyId(mod.id);
     setStatusMessage(null);
     try {
-      const updated = await installModule(mod.id);
+      const updated = await installModule(mod.id, mode);
       setSnapshot(updated);
       const name = getModuleText(lang, mod).name;
       setStatusMessage({
@@ -235,8 +235,9 @@ export const App: React.FC = () => {
               lang={lang}
               modules={snapshot.modules}
               busyId={busyId}
+              defaultInstallMode={snapshot.settings.installMode}
               onRefresh={() => void loadSnapshot()}
-              onInstall={(m) => void handleInstall(m)}
+              onInstall={(m, mode) => void handleInstall(m, mode)}
               onUninstall={(m) => void handleUninstall(m)}
               onLaunch={(m) => void handleLaunch(m)}
               onStop={(m) => void handleStop(m)}
@@ -249,9 +250,10 @@ export const App: React.FC = () => {
               lang={lang}
               hubVersion={snapshot.hubVersion}
               modules={snapshot.modules}
-              onInstallOrUpdate={(m) => {
+              defaultInstallMode={snapshot.settings.installMode}
+              onInstallOrUpdate={(m, mode) => {
                 setTab("modules");
-                void handleInstall(m);
+                void handleInstall(m, mode);
               }}
             />
           )}
