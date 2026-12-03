@@ -1,12 +1,35 @@
 # Tarus Hub
 
-Tarus masaüstü araçlarını (`Parla`, `Sesle`, `İndirme Yöneticisi`, `Sıkıştırma Yöneticisi` ve yakında eklenecek bağımsız modüller) tek merkezden kuran, güncelleyen ve başlatan modüler kontrol ve yönetim merkezi.
+🇹🇷 **Türkçe** | [🇬🇧 English](README.en.md)
 
-## Mimari
+[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.2.0-2c7be5?style=flat-square)](https://github.com/tarusatolye/tarus-hub/releases/tag/0.2.0)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
+[![Lisans](https://img.shields.io/badge/lisans-MIT-16a34a?style=flat-square)](LICENSE)
 
-- **Tarus Hub** yalnızca bir modül yöneticisi ve başlatıcıdır.
-- Her modül bağımsız bir uygulama olarak çalışır; parlaklık, ses, kısayol veya ekolayzır gibi tüm kontroller modülün kendi penceresinden ve ayarlarından yönetilir.
-- Güncellemeler doğrudan **GitHub Releases** üzerinden (`tarusatolye/*`) denetlenir ve indirilir.
+**Tarus Hub**, Tarus masaüstü araçlarını (`Parla`, `Sesle`, `İndirme Yöneticisi`, `Sıkıştırma Yöneticisi` ve yakında eklenecek bağımsız modüller) tek merkezden kuran, güncelleyen ve yöneten hafif masaüstü kontrol merkezidir.
+
+## Ekran Görüntüsü
+
+![Tarus Hub Ana Ekran](docs/screenshots/hub-overview.png)
+
+## Öne Çıkan Özellikler
+
+- **Kurulu (Setup) ve Portable Kurulum Modları**:
+  - **Setup / Kurulu**: Sürümde Setup dosyası varsa (ör. `Indirme-Yoneticisi-Setup-*.exe`) onu çalıştırır; yoksa `%LOCALAPPDATA%\Programs\<Modül>\` altına kurar, Başlat menüsü kısayolu ve Windows Uygulamalar kaldırma kaydı ekler.
+  - **Portable**: Kayıt defteri veya kısayol oluşturmadan modül klasörüne kurar ve yanına `portable.flag` dosyası bırakır (böylece modül ayarlarını kendi yanındaki `data` klasöründe saklar).
+- **Tek Dosya Çalışabilir Yapı**: Gömülü `WebView2` yükleyici uyumluluğu sayesinde harici `WebView2Loader.dll` dosyasına ihtiyaç duymadan doğrudan çalışır.
+- **Otomatik Güncelleme & Kendi Kendini Güncelleme**: Tüm modüller ve `Tarus Hub` için GitHub Releases üzerinden tek tıkla sürüm kontrolü ve güncelleme.
+- **Bağımsız Modül Mimarisi**: Tarus Hub yalnızca kurar, günceller ve başlatır; her modül kendi penceresinden ve sistem tepsisi simgesinden bağımsız çalışır.
+- **Tema ve Dil Desteği**: 9 Tarus teması (Sistem dahil), özel vurgu rengi ve anında **Türkçe / English** dil geçişi.
+
+## Desteklenen Modüller
+
+| Modül | Açıklama | Depo |
+|---|---|---|
+| **Parla** | Ekran parlaklık, kontrast, renk sıcaklığı ve DDC/CI giriş kaynağı kontrolü | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
+| **Sesle** | Sistem/uygulama ses mikseri, çıkış cihazı seçimi ve 10-bant Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
+| **İndirme Yöneticisi** | Çok parçacıklı masaüstü indirme yöneticisi | [`tarusatolye/indirme-yoneticisi`](https://github.com/tarusatolye/indirme-yoneticisi) |
+| **Sıkıştırma Yöneticisi** | Masaüstü arşivleme ve sıkıştırma uygulaması | [`tarusatolye/sikistirma-yoneticisi`](https://github.com/tarusatolye/sikistirma-yoneticisi) |
 
 ## Derleme
 
@@ -14,3 +37,8 @@ Tarus masaüstü araçlarını (`Parla`, `Sesle`, `İndirme Yöneticisi`, `Sık�
 npm install
 npm run tauri build -- --no-bundle
 ```
+
+## Kullanım Sözleşmesi ve Lisans
+
+- Kullanım koşulları ve sorumluluk reddi: [KULLANIM-SOZLESMESI.md](KULLANIM-SOZLESMESI.md)
+- Açık kaynak lisansı: [LICENSE](LICENSE)
