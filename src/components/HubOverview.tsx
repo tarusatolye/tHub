@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BatteryCharging,
   Camera,
+  Check,
   CheckCircle2,
   Cpu,
   Download,
@@ -13,7 +14,8 @@ import {
   Monitor,
   RefreshCw,
   Square,
-  Trash2
+  Trash2,
+  X
 } from "lucide-react";
 import { openExternalUrl } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
@@ -247,55 +249,6 @@ export const HubOverview: React.FC<Props> = ({
                     )}
                   </div>
 
-                  {confirmingUninstall && (
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 8,
-                        padding: "8px 10px",
-                        borderRadius: 7,
-                        border: "1px solid var(--danger)",
-                        background: "var(--bg-input)"
-                      }}
-                    >
-                      <span style={{ fontSize: 11.5, color: "var(--text-primary)" }}>
-                        {m.running
-                          ? t(lang, "confirmUninstallRunning")
-                          : m.installKind === "installed"
-                            ? t(lang, "confirmUninstallInstalled")
-                            : t(lang, "confirmUninstallStopped")}
-                      </span>
-                      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={isBusy}
-                          onClick={() => setConfirmUninstallId(null)}
-                        >
-                          {t(lang, "cancelBtn")}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          style={{
-                            borderColor: "var(--danger)",
-                            color: "#fff",
-                            background: "var(--danger)"
-                          }}
-                          disabled={isBusy}
-                          onClick={() => {
-                            setConfirmUninstallId(null);
-                            onUninstall(m);
-                          }}
-                        >
-                          <Trash2 size={12} />
-                          <span>{t(lang, "confirmUninstallBtn")}</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
                   {m.installed ? (
                     <div
                       style={{
@@ -321,18 +274,56 @@ export const HubOverview: React.FC<Props> = ({
                         </button>
 
                         {m.managedByHub && (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
-                            disabled={isBusy}
-                            onClick={() =>
-                              setConfirmUninstallId(confirmingUninstall ? null : m.id)
-                            }
-                          >
-                            <Trash2 size={12} />
-                            <span>{t(lang, "uninstallModule")}</span>
-                          </button>
+                          confirmingUninstall ? (
+                            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                style={{ padding: "0 7px", minWidth: 28 }}
+                                title={t(lang, "cancelBtn")}
+                                disabled={isBusy}
+                                onClick={() => setConfirmUninstallId(null)}
+                              >
+                                <X size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                style={{
+                                  padding: "0 7px",
+                                  minWidth: 28,
+                                  borderColor: "var(--danger)",
+                                  color: "#fff",
+                                  background: "var(--danger)"
+                                }}
+                                title={
+                                  m.running
+                                    ? t(lang, "confirmUninstallRunning")
+                                    : m.installKind === "installed"
+                                      ? t(lang, "confirmUninstallInstalled")
+                                      : t(lang, "confirmUninstallStopped")
+                                }
+                                disabled={isBusy}
+                                onClick={() => {
+                                  setConfirmUninstallId(null);
+                                  onUninstall(m);
+                                }}
+                              >
+                                <Check size={13} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
+                              disabled={isBusy}
+                              onClick={() => setConfirmUninstallId(m.id)}
+                            >
+                              <Trash2 size={12} />
+                              <span>{t(lang, "uninstallModule")}</span>
+                            </button>
+                          )
                         )}
                       </div>
 

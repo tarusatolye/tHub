@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Download, DownloadCloud, ExternalLink, RefreshCw } from "lucide-react";
-import { checkModuleUpdates, openExternalUrl } from "../api/tauri";
+import { checkModuleUpdates, openExternalUrl, selfUpdateHub } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
 import type { InstallMode, LanguageId, ModuleState, ReleaseCheckResult } from "../types/hub";
 
@@ -20,15 +20,29 @@ export const UpdatesPanel: React.FC<Props> = ({
   onInstallOrUpdate
 }) => {
   const [checking, setChecking] = useState(false);
+  const [updatingHub, setUpdatingHub] = useState(false);
+  const [hubError, setHubError] = useState<string | null>(null);
   const [results, setResults] = useState<ReleaseCheckResult[]>([]);
 
   const runCheck = async () => {
     setChecking(true);
+    setHubError(null);
     try {
       const list = await checkModuleUpdates();
       setResults(list);
     } finally {
       setChecking(false);
+    }
+  };
+
+  const runHubSelfUpdate = async () => {
+    setUpdatingHub(true);
+    setHubError(null);
+    try {
+      await selfUpdateHub();
+    } catch (e) {
+      setHubError(String(e));
+      setUpdatingHub(false);
     }
   };
 
@@ -50,18 +64,33 @@ export const UpdatesPanel: React.FC<Props> = ({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {hubError && (
+          <div className="card" style={{ borderColor: "var(--danger)", color: "var(--danger)", fontSize: 12 }}>
+            {hubError}
+          </div>
+        )}
         {(results.length > 0
           ? results
-          : modules
-              .filter((m) => m.kind !== "planned")
-              .map<ReleaseCheckResult>((m) => ({
-                id: m.id,
-                name: m.name,
-                currentVersion: m.version,
-                latestVersion: m.latestVersion ?? m.version,
-                hasUpdate: Boolean(m.updateAvailable),
-                releaseUrl: m.repoSlug ? `https://github.com/${m.repoSlug}/releases` : "https://tarus.tr"
-              }))
+          : [
+              {
+                id: "tarus-hub",
+                name: "Tarus Hub",
+                currentVersion: hubVersion,
+                latestVersion: hubVersion,
+                hasUpdate: false,
+                releaseUrl: "https://github.com/tarusatolye/tarus-hub/releases"
+              },
+              ...modules
+                .filter((m) => m.kind !== "planned")
+                .map<ReleaseCheckResult>((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  currentVersion: m.version,
+                  latestVersion: m.latestVersion ?? m.version,
+                  hasUpdate: Boolean(m.updateAvailable),
+                  releaseUrl: m.repoSlug ? `https://github.com/${m.repoSlug}/releases` : "https://tarus.tr"
+                }))
+            ]
         ).map((item) => {
           const mod = modules.find((m) => m.id === item.id);
           return (
@@ -119,6 +148,17 @@ export const UpdatesPanel: React.FC<Props> = ({
                     </button>
                   </>
                 )}
+                {item.id === "tarus-hub" && item.hasUpdate && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    disabled={updatingHub}
+                    onClick={() => void runHubSelfUpdate()}
+                  >
+                    <Download size={12} />
+                    <span>{updatingHub ? t(lang, "updatingHub") : t(lang, "updateBtn")}</span>
+                  </button>
+                )}
                 {mod && mod.installed && item.hasUpdate && (
                   <button
                     type="button"
@@ -126,7 +166,7 @@ export const UpdatesPanel: React.FC<Props> = ({
                     onClick={() => onInstallOrUpdate(mod, mod.installKind ?? defaultInstallMode)}
                   >
                     <Download size={12} />
-                    <span>{t(lang, "installModule")}</span>
+                    <span>{t(lang, "updateBtn")}</span>
                   </button>
                 )}
                 <button

@@ -101,6 +101,11 @@ export async function checkModuleUpdates(): Promise<ReleaseCheckResult[]> {
   return invoke<ReleaseCheckResult[]>("hub_check_updates");
 }
 
+export async function selfUpdateHub(): Promise<string> {
+  if (!isTauriRuntime()) return "";
+  return invoke<string>("hub_self_update");
+}
+
 export async function openExternalUrl(url: string): Promise<void> {
   if (!isTauriRuntime()) {
     window.open(url, "_blank", "noopener,noreferrer");

@@ -217,6 +217,18 @@ async fn hub_check_updates(state: State<'_, AppState>) -> Result<Vec<ReleaseChec
 }
 
 #[tauri::command]
+async fn hub_self_update(app: tauri::AppHandle) -> Result<String, String> {
+    let ver = tauri::async_runtime::spawn_blocking(updater::self_update_hub)
+        .await
+        .map_err(|e| e.to_string())??;
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        app.exit(0);
+    });
+    Ok(ver)
+}
+
+#[tauri::command]
 fn hub_open_url(url: String) -> Result<(), String> {
     let trimmed = url.trim();
     if !(trimmed.starts_with("https://")
@@ -284,6 +296,7 @@ pub fn probe_cli() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    updater::cleanup_old_hub_binary();
     let initial = Arc::new(Mutex::new(load_config()));
     tauri::Builder::default()
         .manage(AppState(Arc::clone(&initial)))
@@ -395,6 +408,7 @@ pub fn run() {
             hub_uninstall_module,
             hub_open_module_folder,
             hub_check_updates,
+            hub_self_update,
             hub_open_url
         ])
         .run(tauri::generate_context!())

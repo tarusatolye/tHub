@@ -901,3 +901,62 @@ pub fn check_all_updates(modules: &[ModuleState]) -> Vec<ReleaseCheckResult> {
     }
     out
 }
+
+pub fn cleanup_old_hub_binary() {
+    if let Ok(exe) = std::env::current_exe() {
+        let old = exe.with_extension("old.exe");
+        if old.is_file() {
+            let _ = fs::remove_file(old);
+        }
+    }
+}
+
+pub fn self_update_hub() -> Result<String, String> {
+    let api_url = "https://api.github.com/repos/tarusatolye/tarus-hub/releases/latest";
+    let resp = ureq::get(api_url)
+        .set("User-Agent", "TarusHub/0.2.0")
+        .set("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| format!("Tarus Hub sürümü GitHub'dan alınamadı ({}).", e))?;
+
+    let release: GithubReleaseDto = resp
+        .into_json()
+        .map_err(|e| format!("Sürüm bilgisi okunamadı: {}", e))?;
+
+    let asset = release
+        .assets
+        .iter()
+        .find(|a| a.name.to_lowercase() == "tarus-hub.exe")
+        .or_else(|| {
+            release
+                .assets
+                .iter()
+                .find(|a| a.name.to_lowercase().ends_with(".exe") && !a.name.to_lowercase().contains("setup"))
+        })
+        .ok_or_else(|| "GitHub Release içinde uygun tarus-hub.exe bulunamadı.".to_string())?;
+
+    let current_exe =
+        std::env::current_exe().map_err(|e| format!("Çalışan exe yolu alınamadı: {}", e))?;
+    let staged = current_exe.with_extension("update.exe");
+    let old = current_exe.with_extension("old.exe");
+
+    download_url_to_file(&asset.browser_download_url, &staged)?;
+
+    if old.is_file() {
+        let _ = fs::remove_file(&old);
+    }
+
+    fs::rename(&current_exe, &old).map_err(|e| {
+        let _ = fs::remove_file(&staged);
+        format!("Mevcut Tarus Hub dosyası değiştirilemedi ({}).", e)
+    })?;
+
+    if let Err(e) = fs::rename(&staged, &current_exe) {
+        let _ = fs::rename(&old, &current_exe);
+        let _ = fs::remove_file(&staged);
+        return Err(format!("Yeni Tarus Hub dosyası yerleştirilemedi ({}).", e));
+    }
+
+    let _ = std::process::Command::new(&current_exe).spawn();
+    Ok(release.tag_name.unwrap_or_else(|| "0.2.0".to_string()))
+}
