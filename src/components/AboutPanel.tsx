@@ -35,7 +35,7 @@ export const AboutPanel: React.FC<Props> = ({ lang, hubVersion }) => {
               {t(lang, "hubTitle")}
             </span>
             <span className="mono" style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-              v.{hubVersion}
+              {hubVersion}
             </span>
           </div>
           <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 3 }}>

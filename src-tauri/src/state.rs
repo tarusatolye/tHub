@@ -102,7 +102,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması".to_string(),
             controls_note: "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.".to_string(),
             kind: "standalone".to_string(),
-            version: "2.0.0".to_string(),
+            version: "0.2.0".to_string(),
             exe_name: "Parla.exe".to_string(),
             auto_start: false,
             installed: false,

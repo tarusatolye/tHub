@@ -183,7 +183,7 @@ export const App: React.FC = () => {
             <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--text-strong)" }}>
               {t(lang, "hubTitle")}
             </div>
-            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>v{snapshot.hubVersion}</div>
+            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{snapshot.hubVersion}</div>
           </div>
         </div>
 

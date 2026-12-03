@@ -183,7 +183,7 @@ export const HubOverview: React.FC<Props> = ({
                           <span style={{ fontWeight: 600, fontSize: 13.5, color: "var(--text-strong)" }}>
                             {copy.name}
                           </span>
-                          <span className="badge mono">v{m.version}</span>
+                          <span className="badge mono">{m.version}</span>
                           {m.installed ? (
                             <span className="badge badge-success">
                               <CheckCircle2 size={10} />

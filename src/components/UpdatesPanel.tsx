@@ -33,7 +33,7 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
             {t(lang, "navUpdates")}
           </h2>
           <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-            Tarus Hub v{hubVersion} · tarusatolye GitHub Releases
+            Tarus Hub {hubVersion} · tarusatolye GitHub Releases
           </p>
         </div>
         <button type="button" className="btn btn-primary" disabled={checking} onClick={() => void runCheck()}>
@@ -68,7 +68,7 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
                   <span style={{ fontWeight: 600, color: "var(--text-strong)" }}>
                     {mod ? getModuleText(lang, mod).name : item.name}
                   </span>
-                  <span className="badge mono">v{item.currentVersion}</span>
+                  <span className="badge mono">{item.currentVersion}</span>
                   {item.id === "tarus-hub" || mod?.installed ? (
                     <span className="badge badge-success">{t(lang, "installedBadge")}</span>
                   ) : (
@@ -77,7 +77,7 @@ export const UpdatesPanel: React.FC<Props> = ({ lang, hubVersion, modules, onIns
                   {item.hasUpdate ? (
                     <span className="badge badge-success">
                       <DownloadCloud size={11} />
-                      {t(lang, "updateAvailable")}: v{item.latestVersion}
+                      {t(lang, "updateAvailable")}: {item.latestVersion}
                     </span>
                   ) : (
                     <span className="badge badge-muted">{item.error ? item.error : t(lang, "upToDate")}</span>

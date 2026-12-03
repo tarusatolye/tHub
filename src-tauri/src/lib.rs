@@ -249,7 +249,7 @@ fn hub_open_url(url: String) -> Result<(), String> {
 pub fn probe_cli() {
     let cfg = load_config();
     let snap = to_snapshot(&cfg);
-    println!("Tarus Hub v{} ({})", snap.hub_version, snap.platform);
+    println!("Tarus Hub {} ({})", snap.hub_version, snap.platform);
     println!("Modules Dir: {}", snap.settings.modules_dir);
     for m in &snap.modules {
         println!(
