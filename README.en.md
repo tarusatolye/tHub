@@ -10,7 +10,7 @@
 
 ## Screenshot
 
-![Tarus Hub Overview](docs/screenshots/hub-overview.png)
+![Tarus Hub Overview](docs/screenshots/hub-overview-en.png)
 
 ## Key Features
 

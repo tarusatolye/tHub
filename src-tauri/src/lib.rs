@@ -297,7 +297,16 @@ pub fn probe_cli() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     updater::cleanup_old_hub_binary();
-    let initial = Arc::new(Mutex::new(load_config()));
+    let mut cfg = load_config();
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--lang") {
+        if let Some(val) = args.get(pos + 1) {
+            if val == "en" || val == "tr" {
+                cfg.settings.language = val.clone();
+            }
+        }
+    }
+    let initial = Arc::new(Mutex::new(cfg));
     tauri::Builder::default()
         .manage(AppState(Arc::clone(&initial)))
         .setup(move |app| {
