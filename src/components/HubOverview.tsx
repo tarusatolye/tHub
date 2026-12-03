@@ -197,7 +197,7 @@ export const HubOverview: React.FC<Props> = ({
                               <span className="badge badge-muted">
                                 {m.installKind === "installed" ? t(lang, "setupBadge") : t(lang, "portableBadge")}
                               </span>
-                              {m.managedByHub && (
+                              {m.managedByHub && !m.running && (
                                 <button
                                   type="button"
                                   className="badge"
