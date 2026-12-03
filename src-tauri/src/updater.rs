@@ -275,7 +275,61 @@ fn download_url_to_file(url: &str, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn try_install_from_github(m: &ModuleState, dest_dir: &Path, dest_exe: &Path) -> Result<String, String> {
+enum GithubInstallOutcome {
+    CopiedExe(String),
+    RanSetupInstaller(String),
+}
+
+fn pick_github_asset<'a>(
+    assets: &'a [GithubAssetDto],
+    exe_name: &str,
+    mode: &str,
+) -> Option<(&'a GithubAssetDto, bool)> {
+    let target_lower = exe_name.to_lowercase();
+    if mode == "installed" {
+        if let Some(setup) = assets.iter().find(|a| {
+            let n = a.name.to_lowercase();
+            n.ends_with(".exe") && (n.contains("setup") || n.contains("installer"))
+        }) {
+            return Some((setup, true));
+        }
+    }
+
+    if let Some(exact) = assets.iter().find(|a| a.name.to_lowercase() == target_lower) {
+        return Some((exact, false));
+    }
+
+    if mode == "portable" {
+        if let Some(port) = assets.iter().find(|a| {
+            let n = a.name.to_lowercase();
+            n.ends_with(".exe") && n.contains("portable") && !n.contains("setup") && !n.contains("installer")
+        }) {
+            return Some((port, false));
+        }
+    }
+
+    if let Some(non_setup) = assets.iter().find(|a| {
+        let n = a.name.to_lowercase();
+        n.ends_with(".exe") && !n.contains("setup") && !n.contains("installer")
+    }) {
+        return Some((non_setup, false));
+    }
+
+    assets
+        .iter()
+        .find(|a| a.name.to_lowercase().ends_with(".exe"))
+        .map(|a| {
+            let n = a.name.to_lowercase();
+            (a, n.contains("setup") || n.contains("installer"))
+        })
+}
+
+fn try_install_from_github(
+    m: &ModuleState,
+    dest_dir: &Path,
+    dest_exe: &Path,
+    mode: &str,
+) -> Result<GithubInstallOutcome, String> {
     let repo = m
         .repo_slug
         .as_ref()
@@ -298,23 +352,32 @@ fn try_install_from_github(m: &ModuleState, dest_dir: &Path, dest_exe: &Path) ->
         .into_json()
         .map_err(|e| format!("Sürüm bilgisi okunamadı: {}", e))?;
 
-    let target_lower = m.exe_name.to_lowercase();
-    let asset = release
-        .assets
-        .iter()
-        .find(|a| a.name.to_lowercase() == target_lower)
-        .or_else(|| {
-            release
-                .assets
-                .iter()
-                .find(|a| a.name.to_lowercase().ends_with(".exe"))
-        })
-        .ok_or_else(|| {
-            format!(
-                "{} için GitHub Release içinde uygun .exe varlığı bulunamadı.",
-                m.name
-            )
-        })?;
+    let (asset, is_setup) = pick_github_asset(&release.assets, &m.exe_name, mode).ok_or_else(|| {
+        format!(
+            "{} için GitHub Release içinde uygun .exe varlığı bulunamadı.",
+            m.name
+        )
+    })?;
+
+    if is_setup {
+        let setup_path = std::env::temp_dir().join(&asset.name);
+        download_url_to_file(&asset.browser_download_url, &setup_path)?;
+        let status = std::process::Command::new(&setup_path)
+            .arg("/S")
+            .status()
+            .map_err(|e| format!("Setup dosyası çalıştırılamadı: {}", e))?;
+        if !status.success() {
+            let status_ui = std::process::Command::new(&setup_path)
+                .status()
+                .map_err(|e| format!("Setup dosyası çalıştırılamadı: {}", e))?;
+            if !status_ui.success() {
+                return Err(format!("{} kurulum sihirbazı tamamlanamadı.", m.name));
+            }
+        }
+        return Ok(GithubInstallOutcome::RanSetupInstaller(
+            setup_path.to_string_lossy().to_string(),
+        ));
+    }
 
     download_url_to_file(&asset.browser_download_url, dest_exe)?;
 
@@ -329,17 +392,19 @@ fn try_install_from_github(m: &ModuleState, dest_dir: &Path, dest_exe: &Path) ->
         )?;
     }
 
-    Ok(dest_exe.to_string_lossy().to_string())
+    Ok(GithubInstallOutcome::CopiedExe(
+        dest_exe.to_string_lossy().to_string(),
+    ))
 }
 
-fn install_into(m: &ModuleState, dest_dir: &Path) -> Result<String, String> {
+fn install_into(m: &ModuleState, dest_dir: &Path, mode: &str) -> Result<GithubInstallOutcome, String> {
     fs::create_dir_all(dest_dir).map_err(|e| format!("Modül klasörü oluşturulamadı: {}", e))?;
     let dest_exe = dest_dir.join(&m.exe_name);
     let dest_dir = dest_dir.to_path_buf();
 
     // 1. Prefer GitHub Releases so installs and updates always pull latest published assets
-    match try_install_from_github(m, &dest_dir, &dest_exe) {
-        Ok(installed_path) => return Ok(installed_path),
+    match try_install_from_github(m, &dest_dir, &dest_exe, mode) {
+        Ok(outcome) => return Ok(outcome),
         Err(remote_err) => {
             // 2. Fallback to staged/local build if GitHub release is unavailable or offline
             if let Some(src) = find_local_staged_source(m) {
@@ -351,7 +416,9 @@ fn install_into(m: &ModuleState, dest_dir: &Path) -> Result<String, String> {
                         let _ = fs::copy(&loader, dest_dir.join("WebView2Loader.dll"));
                     }
                 }
-                return Ok(dest_exe.to_string_lossy().to_string());
+                return Ok(GithubInstallOutcome::CopiedExe(
+                    dest_exe.to_string_lossy().to_string(),
+                ));
             }
             return Err(remote_err);
         }
@@ -649,20 +716,34 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
         #[cfg(target_os = "windows")]
         {
             let dir = installed_dir_for(m).ok_or_else(|| "LOCALAPPDATA bulunamadı.".to_string())?;
-            let exe = install_into(m, &dir)?;
-            // Installed mode must not look portable.
-            let _ = fs::remove_file(dir.join("portable.flag"));
-            let exe_path = PathBuf::from(&exe);
-            if let Err(e) = create_start_menu_shortcut(m, &exe_path, &dir) {
-                return Err(format!("{} kuruldu ancak {}", m.name, e));
-            }
-            register_uninstall_entry(m, &dir)?;
-            // Switching from portable: drop the old portable binaries so detection is unambiguous.
-            let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
-            if portable_dir.exists() {
-                remove_binaries_only(&portable_dir, m);
-            }
-            return Ok(exe);
+            let outcome = install_into(m, &dir, "installed")?;
+            let result_path = match outcome {
+                GithubInstallOutcome::RanSetupInstaller(setup_file) => {
+                    // Switching from portable: drop the old portable binaries so detection is unambiguous.
+                    let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
+                    if portable_dir.exists() {
+                        remove_binaries_only(&portable_dir, m);
+                    }
+                    detect_module_binary(settings, m)
+                        .map(|(p, _)| p.to_string_lossy().to_string())
+                        .unwrap_or(setup_file)
+                }
+                GithubInstallOutcome::CopiedExe(exe) => {
+                    // Installed mode must not look portable.
+                    let _ = fs::remove_file(dir.join("portable.flag"));
+                    let exe_path = PathBuf::from(&exe);
+                    if let Err(e) = create_start_menu_shortcut(m, &exe_path, &dir) {
+                        return Err(format!("{} kuruldu ancak {}", m.name, e));
+                    }
+                    register_uninstall_entry(m, &dir)?;
+                    let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
+                    if portable_dir.exists() {
+                        remove_binaries_only(&portable_dir, m);
+                    }
+                    exe
+                }
+            };
+            return Ok(result_path);
         }
         #[cfg(not(target_os = "windows"))]
         {
@@ -672,7 +753,11 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
 
     // Portable
     let dest_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
-    let exe = install_into(m, &dest_dir)?;
+    let outcome = install_into(m, &dest_dir, "portable")?;
+    let exe = match outcome {
+        GithubInstallOutcome::CopiedExe(p) => p,
+        GithubInstallOutcome::RanSetupInstaller(p) => p,
+    };
     let _ = fs::write(dest_dir.join("portable.flag"), b"");
     // Switching from installed: remove the registered install.
     if let Some(dir) = installed_dir_for(m) {

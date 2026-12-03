@@ -192,8 +192,20 @@ export const HubOverview: React.FC<Props> = ({
                                 <CheckCircle2 size={10} />
                                 {t(lang, "installedBadge")}
                               </span>
-                              {m.installKind === "portable" && (
-                                <span className="badge badge-muted">{t(lang, "portableBadge")}</span>
+                              <span className="badge badge-muted">
+                                {m.installKind === "installed" ? t(lang, "setupBadge") : t(lang, "portableBadge")}
+                              </span>
+                              {m.managedByHub && (
+                                <button
+                                  type="button"
+                                  className="badge"
+                                  style={{ cursor: "pointer", background: "var(--bg-input)" }}
+                                  disabled={isBusy}
+                                  title={m.installKind === "installed" ? t(lang, "installTitlePortable") : t(lang, "installTitleInstalled")}
+                                  onClick={() => onInstall(m, m.installKind === "installed" ? "portable" : "installed")}
+                                >
+                                  {m.installKind === "installed" ? t(lang, "switchToPortable") : t(lang, "switchToSetup")}
+                                </button>
                               )}
                             </>
                           ) : (
@@ -248,7 +260,11 @@ export const HubOverview: React.FC<Props> = ({
                       }}
                     >
                       <span style={{ fontSize: 11.5, color: "var(--text-primary)" }}>
-                        {m.running ? t(lang, "confirmUninstallRunning") : t(lang, "confirmUninstallStopped")}
+                        {m.running
+                          ? t(lang, "confirmUninstallRunning")
+                          : m.installKind === "installed"
+                            ? t(lang, "confirmUninstallInstalled")
+                            : t(lang, "confirmUninstallStopped")}
                       </span>
                       <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
                         <button
