@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** | [🇬🇧 English](README.en.md)
 
-[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.1-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.1)
+[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.2-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.2)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
 [![Lisans](https://img.shields.io/badge/lisans-MIT-16a34a?style=flat-square)](LICENSE)
 
@@ -26,8 +26,6 @@
 
 | Modül | Açıklama | Depo |
 |---|---|---|
-| **Parla** | Ekran parlaklık, kontrast, renk sıcaklığı ve DDC/CI giriş kaynağı kontrolü | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
-| **Sesle** | Sistem/uygulama ses mikseri, çıkış cihazı seçimi ve 10-bant Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
 | **tSes** | macOS ve Windows için ses düzeyi, çıkış cihazı ve ses yönetimi | [`tarusatolye/tSes`](https://github.com/tarusatolye/tSes) |
 | **tBatarya** | macOS ve Windows için pil durumu, Bluetooth cihazlar ve güç yönetimi | [`tarusatolye/tBatarya`](https://github.com/tarusatolye/tBatarya) |
 | **tMonitor** | macOS ve Windows için ekran parlaklığı, giriş ve çoklu monitör yönetimi | [`tarusatolye/tMonitor`](https://github.com/tarusatolye/tMonitor) |

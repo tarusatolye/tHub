@@ -2,7 +2,7 @@
 
 [🇹🇷 Türkçe](README.md) | 🇬🇧 **English**
 
-[![Version](https://img.shields.io/badge/version-0.3.1-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.1)
+[![Version](https://img.shields.io/badge/version-0.3.2-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.2)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
 
@@ -26,8 +26,6 @@
 
 | Module | Description | Repository |
 |---|---|---|
-| **Parla** | Display brightness, contrast, color temperature & DDC/CI input switcher | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
-| **Sesle** | Master/per-app WASAPI mixer, output switcher & 10-band Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
 | **Sound Manager** | Audio level, output device, and sound manager for macOS and Windows | [`tarusatolye/tSes`](https://github.com/tarusatolye/tSes) |
 | **Battery Manager** | Battery status, Bluetooth devices, and power manager for macOS and Windows | [`tarusatolye/tBatarya`](https://github.com/tarusatolye/tBatarya) |
 | **Monitor Manager** | Display brightness, input, and multi-monitor manager for macOS and Windows | [`tarusatolye/tMonitor`](https://github.com/tarusatolye/tMonitor) |

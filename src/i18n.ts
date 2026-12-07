@@ -198,20 +198,6 @@ interface LocalizedModuleCopy {
 }
 
 const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
-  parla: {
-    name: "Parla",
-    tagline: "Standalone display brightness, contrast, color temperature, and hotkey app",
-    controlsNote:
-      "Brightness, contrast, presets, and hotkeys are controlled from Parla's own window and settings.",
-    platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Standalone app"
-  },
-  sesle: {
-    name: "Sesle",
-    tagline: "Standalone audio mixer, output switcher, and 10-band equalizer app",
-    controlsNote:
-      "Master volume, per-app mixer, and equalizer presets are managed inside Sesle's own window.",
-    platformSupportNote: "Windows: WASAPI + APO EQ · Standalone app package"
-  },
   "ses-yoneticisi": {
     name: "Sound Manager",
     tagline: "Audio level, output device, and sound manager for macOS and Windows",
