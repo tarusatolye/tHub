@@ -53,7 +53,7 @@ export const UpdatesPanel: React.FC<Props> = ({
             {t(lang, "navUpdates")}
           </h2>
           <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
-            Tarus Hub {hubVersion} · tarusatolye GitHub Releases
+            tHub {hubVersion} · tarusatolye GitHub Releases
           </p>
         </div>
         <button type="button" className="btn btn-primary" disabled={checking} onClick={() => void runCheck()}>
@@ -73,11 +73,11 @@ export const UpdatesPanel: React.FC<Props> = ({
           : [
               {
                 id: "tarus-hub",
-                name: "Tarus Hub",
+                name: "tHub",
                 currentVersion: hubVersion,
                 latestVersion: hubVersion,
                 hasUpdate: false,
-                releaseUrl: "https://github.com/tarusatolye/tarus-hub/releases"
+                releaseUrl: "https://github.com/tarusatolye/tHub/releases"
               },
               ...modules
                 .filter((m) => m.kind !== "planned")

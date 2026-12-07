@@ -54,10 +54,10 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     },
     {
       id: "ses-yoneticisi",
-      name: "Ses Yöneticisi",
+      name: "tSes",
       tagline: "macOS ve Windows için ses düzeyi, çıkış cihazı ve ses yönetimi uygulaması",
       controlsNote:
-        "Ses düzeyi, çıkış seçimi ve ses ayarları Ses Yöneticisi uygulamasının kendi penceresinden yönetilir.",
+        "Ses düzeyi, çıkış seçimi ve ses ayarları tSes uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",
       version: "0.1.2",
       exeName: "ses-yoneticisi.exe",
@@ -65,16 +65,16 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       installed: false,
       managedByHub: false,
       running: false,
-      repoSlug: "tarusatolye/ses-yoneticisi",
+      repoSlug: "tarusatolye/tSes",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     },
     {
       id: "batarya-yoneticisi",
-      name: "Batarya Yöneticisi",
+      name: "tBatarya",
       tagline: "macOS ve Windows için pil durumu, Bluetooth cihazlar ve güç yönetimi uygulaması",
       controlsNote:
-        "Pil sağlığı, bağlı cihaz yüzdeleri ve güç seçenekleri Batarya Yöneticisi uygulamasından yönetilir.",
+        "Pil sağlığı, bağlı cihaz yüzdeleri ve güç seçenekleri tBatarya uygulamasından yönetilir.",
       kind: "standalone",
       version: "0.1.2",
       exeName: "batarya-yoneticisi.exe",
@@ -82,16 +82,16 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       installed: false,
       managedByHub: false,
       running: false,
-      repoSlug: "tarusatolye/batarya-yoneticisi",
+      repoSlug: "tarusatolye/tBatarya",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     },
     {
       id: "monitor-yoneticisi",
-      name: "Monitör Yöneticisi",
+      name: "tMonitor",
       tagline: "macOS ve Windows için ekran parlaklığı, giriş ve çoklu monitör yönetimi",
       controlsNote:
-        "Parlaklık, monitör profilleri ve ekran ayarları Monitör Yöneticisi penceresinden kontrol edilir.",
+        "Parlaklık, monitör profilleri ve ekran ayarları tMonitor penceresinden kontrol edilir.",
       kind: "standalone",
       version: "0.1.2",
       exeName: "monitor-yoneticisi.exe",
@@ -99,16 +99,16 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       installed: false,
       managedByHub: false,
       running: false,
-      repoSlug: "tarusatolye/monitor-yoneticisi",
+      repoSlug: "tarusatolye/tMonitor",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     },
     {
       id: "ekran-alintisi-araci",
-      name: "Ekran Alıntısı Aracı",
+      name: "tShot",
       tagline: "macOS ve Windows için hızlı ekran görüntüsü alma, kırpma ve paylaşım aracı",
       controlsNote:
-        "Alan seçimi, kısayollar ve yakalama ayarları Ekran Alıntısı Aracı penceresinden yönetilir.",
+        "Alan seçimi, kısayollar ve yakalama ayarları tShot penceresinden yönetilir.",
       kind: "standalone",
       version: "0.1.3",
       exeName: "ekran-alintisi-yoneticisi.exe",
@@ -116,7 +116,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       installed: false,
       managedByHub: false,
       running: false,
-      repoSlug: "tarusatolye/ekran-alintisi-araci",
+      repoSlug: "tarusatolye/tShot",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     },

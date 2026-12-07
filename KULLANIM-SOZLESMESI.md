@@ -1,11 +1,11 @@
-# Tarus Hub Kullanım Sözleşmesi ve Sorumluluk Reddi
+# tHub Kullanım Sözleşmesi ve Sorumluluk Reddi
 
 Sürüm: 0.3.0 · Son güncelleme: 07.12.2026 · Yayımlayan: tarusatolye (Tarus) · İletişim: yazilim@tarus.tr
 
 > Bu metin bir taslaktır ve hukuki tavsiye değildir. Yayımlamadan önce bir avukata incelettirmeniz önerilir.
 
 ## 1. Kabul
-Tarus Hub uygulamasını (bundan sonra "Uygulama") indirerek, kurarak veya kullanarak bu sözleşmeyi kabul etmiş olursunuz. Kabul etmiyorsanız Uygulamayı kullanmayın ve kaldırın.
+tHub uygulamasını (bundan sonra "Uygulama") indirerek, kurarak veya kullanarak bu sözleşmeyi kabul etmiş olursunuz. Kabul etmiyorsanız Uygulamayı kullanmayın ve kaldırın.
 
 ## 2. Lisans ve Kullanım Hakkı
 - Uygulama, depodaki `LICENSE` dosyasında belirtilen lisans koşullarıyla sunulur. Bu sözleşme ile `LICENSE` arasında çelişki olursa `LICENSE` geçerlidir.
@@ -13,8 +13,8 @@ Tarus Hub uygulamasını (bundan sonra "Uygulama") indirerek, kurarak veya kulla
 - "Tarus" adı, logosu ve imzası tarusatolye'ye aittir; izinsiz başkasına ait gibi kullanılamaz.
 
 ## 3. Uygulamaya Özgü Uyarılar
-- Tarus Hub; Tarus modüllerini (Ses Yöneticisi, Batarya Yöneticisi, Monitör Yöneticisi, Ekran Alıntısı Aracı vb.) GitHub Releases üzerinden indirip kurabilir, güncelleyebilir, başlatabilir ve durdurabilir. Modül durdurma işlemi çalışan uygulamayı zorla kapatır; kaydedilmemiş verileriniz kaybolabilir.
-- İndirilen modüllerin kendi kullanım sözleşmeleri geçerlidir; Tarus Hub bu modüllerin işleyişinden sorumlu değildir.
+- tHub; Tarus modüllerini (tSes, tBatarya, tMonitor, tShot vb.) GitHub Releases üzerinden indirip kurabilir, güncelleyebilir, başlatabilir ve durdurabilir. Modül durdurma işlemi çalışan uygulamayı zorla kapatır; kaydedilmemiş verileriniz kaybolabilir.
+- İndirilen modüllerin kendi kullanım sözleşmeleri geçerlidir; tHub bu modüllerin işleyişinden sorumlu değildir.
 - Modülleri yalnızca resmi `tarusatolye` GitHub depolarından indirmeniz önerilir; başka kaynaklardan gelen dosyalardan yayımlayan sorumlu değildir.
 - Hub'ın başlangıçta otomatik çalışma ayarı Windows kayıt defterinde değişiklik yapar; bunu istemiyorsanız ayarı kapatın.
 

@@ -12,9 +12,9 @@ struct AppState(Arc<Mutex<HubConfig>>);
 
 fn tray_labels(lang: &str) -> (&'static str, &'static str, &'static str) {
     if lang == "en" {
-        ("Open Tarus Hub", "Quit", "Tarus Hub · Module Center")
+        ("Open tHub", "Quit", "tHub · Module Center")
     } else {
-        ("Tarus Hub'ı Aç", "Çıkış", "Tarus Hub · Modül Merkezi")
+        ("tHub'ı Aç", "Çıkış", "tHub · Modül Merkezi")
     }
 }
 
@@ -277,7 +277,7 @@ pub fn uninstall_cli(id: &str) -> i32 {
 pub fn probe_cli() {
     let cfg = load_config();
     let snap = to_snapshot(&cfg);
-    println!("Tarus Hub {} ({})", snap.hub_version, snap.platform);
+    println!("tHub {} ({})", snap.hub_version, snap.platform);
     println!("Modules Dir: {}", snap.settings.modules_dir);
     println!("Install Mode: {}", snap.settings.install_mode);
     for m in &snap.modules {

@@ -222,7 +222,7 @@ pub fn open_module_folder(settings: &HubSettings, m: &ModuleState) -> Result<Str
 
 fn find_local_staged_source(m: &ModuleState) -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
-        // 1. Next to Tarus Hub exe in bundled `modules/<id>/<exe_name>`
+        // 1. Next to tHub exe in bundled `modules/<id>/<exe_name>`
         if let Some(dir) = exe.parent() {
             let bundled = dir.join("modules").join(&m.id).join(&m.exe_name);
             if bundled.is_file() {
@@ -983,9 +983,9 @@ pub fn check_all_updates(modules: &[ModuleState]) -> Vec<ReleaseCheckResult> {
     let mut out = Vec::new();
     out.push(check_single_repo(
         "tarus-hub",
-        "Tarus Hub",
+        "tHub",
         env!("CARGO_PKG_VERSION"),
-        "tarusatolye/tarus-hub",
+        "tarusatolye/tHub",
     ));
     for m in modules {
         if m.kind == "planned" {
@@ -1010,12 +1010,12 @@ pub fn cleanup_old_hub_binary() {
 }
 
 pub fn self_update_hub() -> Result<String, String> {
-    let api_url = "https://api.github.com/repos/tarusatolye/tarus-hub/releases/latest";
+    let api_url = "https://api.github.com/repos/tarusatolye/tHub/releases/latest";
     let resp = ureq::get(api_url)
         .set("User-Agent", "TarusHub/0.2.0")
         .set("Accept", "application/vnd.github+json")
         .call()
-        .map_err(|e| format!("Tarus Hub sürümü GitHub'dan alınamadı ({}).", e))?;
+        .map_err(|e| format!("tHub sürümü GitHub'dan alınamadı ({}).", e))?;
 
     let release: GithubReleaseDto = resp
         .into_json()
@@ -1046,13 +1046,13 @@ pub fn self_update_hub() -> Result<String, String> {
 
     fs::rename(&current_exe, &old).map_err(|e| {
         let _ = fs::remove_file(&staged);
-        format!("Mevcut Tarus Hub dosyası değiştirilemedi ({}).", e)
+        format!("Mevcut tHub dosyası değiştirilemedi ({}).", e)
     })?;
 
     if let Err(e) = fs::rename(&staged, &current_exe) {
         let _ = fs::rename(&old, &current_exe);
         let _ = fs::remove_file(&staged);
-        return Err(format!("Yeni Tarus Hub dosyası yerleştirilemedi ({}).", e));
+        return Err(format!("Yeni tHub dosyası yerleştirilemedi ({}).", e));
     }
 
     let _ = std::process::Command::new(&current_exe).spawn();
