@@ -38,24 +38,7 @@ type FilterId = "all" | "installed" | "available" | "planned";
 
 function getModuleIcon(id: string) {
   switch (id) {
-    case "parla":
-      return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M11 7.2A4.8 4.8 0 1 0 11 16.8A6.5 6.5 0 0 1 11 7.2Z"
-            fill="currentColor"
-          />
-          <circle cx="16.4" cy="12" r="5.2" fill="currentColor" />
-          <g stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
-            <line x1="10" y1="5.2" x2="10" y2="2.6" />
-            <line x1="5.7" y1="7.2" x2="3.9" y2="5.4" />
-            <line x1="4.4" y1="12" x2="2.0" y2="12" />
-            <line x1="5.7" y1="16.8" x2="3.9" y2="18.6" />
-            <line x1="10" y1="18.8" x2="10" y2="21.4" />
-          </g>
-        </svg>
-      );
-    case "sesle":
+    case "ses-yoneticisi":
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3 9.2H6.8L11.8 4.8V19.2L6.8 14.8H3V9.2Z" fill="currentColor" />
@@ -67,10 +50,11 @@ function getModuleIcon(id: string) {
           />
         </svg>
       );
-    case "screenshot":
-      return <Camera size={18} />;
-    case "bt-battery":
+    case "batarya-yoneticisi":
       return <BatteryCharging size={18} />;
+    case "monitor-yoneticisi":
+    case "ekran-alintisi-araci":
+      return id === "ekran-alintisi-araci" ? <Camera size={18} /> : <Monitor size={18} />;
     case "resource-bar":
       return <Cpu size={18} />;
     case "indirme-yoneticisi":

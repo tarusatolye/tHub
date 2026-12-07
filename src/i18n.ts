@@ -13,7 +13,7 @@ const TR: Record<string, string> = {
   behaviorDesc: "Tarus Hub başlangıç, güncelleme ve modül kurulum tercihlerini yönetin.",
   appearanceTitle: "Dil ve Tema",
   appearanceDesc: "Tarus Hub ve tüm Tarus araçlarıyla uyumlu arayüz görünümünü seçin.",
-  aboutTagline: "Parla, Sesle ve tüm Tarus masaüstü araçları için merkezi modül kurulum ve güncelleme uygulaması.",
+  aboutTagline: "Tüm Tarus masaüstü araçları için merkezi modül kurulum ve güncelleme uygulaması.",
   aboutLicenseTitle: "Açık Kaynak Lisansı",
   aboutLicenseDesc: "Kaynak kodu GitHub üzerinde MIT lisansı ile herkese açık olarak sunulur.",
   aboutCopyright: "MIT License · tarus.tr",
@@ -107,8 +107,8 @@ const EN: Record<string, string> = {
   behaviorTitle: "Application Behavior",
   behaviorDesc: "Configure Tarus Hub startup, update checks, and module installation paths.",
   appearanceTitle: "Language & Theme",
-  appearanceDesc: "Choose an interface theme unified across Tarus Hub, Parla, and Sesle.",
-  aboutTagline: "Central module installer, launcher, and updater for Parla, Sesle, and Tarus desktop utilities.",
+  appearanceDesc: "Choose an interface theme unified across Tarus Hub and Tarus desktop utilities.",
+  aboutTagline: "Central module installer, launcher, and updater for Tarus desktop utilities.",
   aboutLicenseTitle: "Open Source License",
   aboutLicenseDesc: "Source code is publicly available on GitHub under the MIT license.",
   aboutCopyright: "MIT License · tarus.tr",
@@ -120,7 +120,7 @@ const EN: Record<string, string> = {
   aboutLinksTitle: "Web & Feedback",
   aboutLinksDesc: "For more information or to share feedback about the project:",
   themeTitle: "Theme",
-  themeDesc: "Select a visual theme consistent across Tarus Hub, Parla, and Sesle.",
+  themeDesc: "Select a visual theme consistent across Tarus Hub and Tarus modules.",
   languageDesc: "Switch interface language immediately.",
   accentColorLabel: "Accent Color",
   themeAccentDefault: "Theme default",
@@ -198,19 +198,33 @@ interface LocalizedModuleCopy {
 }
 
 const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
-  parla: {
-    name: "Parla",
-    tagline: "Standalone display brightness, contrast, color temperature, and hotkey app",
+  "ses-yoneticisi": {
+    name: "Sound Manager",
+    tagline: "Audio level, output device, and sound manager for macOS and Windows",
     controlsNote:
-      "Brightness, contrast, presets, and hotkeys are controlled from Parla's own window and settings.",
-    platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Standalone app"
+      "Audio levels, output device selection, and sound settings are managed inside Sound Manager's own window.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
-  sesle: {
-    name: "Sesle",
-    tagline: "Standalone audio mixer, output switcher, and 10-band equalizer app",
+  "batarya-yoneticisi": {
+    name: "Battery Manager",
+    tagline: "Battery status, Bluetooth devices, and power manager for macOS and Windows",
     controlsNote:
-      "Master volume, per-app mixer, and equalizer presets are managed inside Sesle's own window.",
-    platformSupportNote: "Windows: WASAPI + APO EQ · Standalone app package"
+      "Battery health, connected device percentages, and power options are managed inside Battery Manager.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
+  },
+  "monitor-yoneticisi": {
+    name: "Monitor Manager",
+    tagline: "Display brightness, input, and multi-monitor manager for macOS and Windows",
+    controlsNote:
+      "Brightness, monitor profiles, and display settings are controlled from Monitor Manager's own window.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
+  },
+  "ekran-alintisi-araci": {
+    name: "Screen Capture Tool",
+    tagline: "Fast screenshot capture, cropping, and sharing tool for macOS and Windows",
+    controlsNote:
+      "Region selection, shortcuts, and capture options are managed from Screen Capture Tool's own window.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "indirme-yoneticisi": {
     name: "Download Manager",

@@ -1,8 +1,8 @@
 {
   "name": "tarus-hub",
   "private": true,
-  "version": "0.2.0",
-  "description": "Tarus Hub — Parla, Sesle ve Tarus masaüstü araçları için çapraz platform kontrol merkezi",
+  "version": "0.3.0",
+  "description": "Tarus Hub — Tarus masaüstü araçları için çapraz platform kontrol merkezi",
   "author": "Tarus <yazilim@tarus.tr>",
   "type": "module",
   "scripts": {

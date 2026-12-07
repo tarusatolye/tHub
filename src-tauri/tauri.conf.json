@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.schema.org/draft-07/schema#",
   "productName": "Tarus Hub",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "tr.tarus.hub",
   "build": {
     "beforeDevCommand": "npm run dev",

@@ -1,6 +1,6 @@
 # Tarus Hub Kullanım Sözleşmesi ve Sorumluluk Reddi
 
-Sürüm: 0.2.0 · Son güncelleme: 03.12.2026 · Yayımlayan: tarusatolye (Tarus) · İletişim: yazilim@tarus.tr
+Sürüm: 0.3.0 · Son güncelleme: 07.12.2026 · Yayımlayan: tarusatolye (Tarus) · İletişim: yazilim@tarus.tr
 
 > Bu metin bir taslaktır ve hukuki tavsiye değildir. Yayımlamadan önce bir avukata incelettirmeniz önerilir.
 
@@ -13,7 +13,7 @@ Tarus Hub uygulamasını (bundan sonra "Uygulama") indirerek, kurarak veya kulla
 - "Tarus" adı, logosu ve imzası tarusatolye'ye aittir; izinsiz başkasına ait gibi kullanılamaz.
 
 ## 3. Uygulamaya Özgü Uyarılar
-- Tarus Hub; Tarus modüllerini (Parla, Sesle vb.) GitHub Releases üzerinden indirip kurabilir, güncelleyebilir, başlatabilir ve durdurabilir. Modül durdurma işlemi çalışan uygulamayı zorla kapatır; kaydedilmemiş verileriniz kaybolabilir.
+- Tarus Hub; Tarus modüllerini (Ses Yöneticisi, Batarya Yöneticisi, Monitör Yöneticisi, Ekran Alıntısı Aracı vb.) GitHub Releases üzerinden indirip kurabilir, güncelleyebilir, başlatabilir ve durdurabilir. Modül durdurma işlemi çalışan uygulamayı zorla kapatır; kaydedilmemiş verileriniz kaybolabilir.
 - İndirilen modüllerin kendi kullanım sözleşmeleri geçerlidir; Tarus Hub bu modüllerin işleyişinden sorumlu değildir.
 - Modülleri yalnızca resmi `tarusatolye` GitHub depolarından indirmeniz önerilir; başka kaynaklardan gelen dosyalardan yayımlayan sorumlu değildir.
 - Hub'ın başlangıçta otomatik çalışma ayarı Windows kayıt defterinde değişiklik yapar; bunu istemiyorsanız ayarı kapatın.

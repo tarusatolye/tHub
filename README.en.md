@@ -2,11 +2,11 @@
 
 [🇹🇷 Türkçe](README.md) | 🇬🇧 **English**
 
-[![Version](https://img.shields.io/badge/version-0.2.0-2c7be5?style=flat-square)](https://github.com/tarusatolye/tarus-hub/releases/tag/0.2.0)
+[![Version](https://img.shields.io/badge/version-0.3.0-2c7be5?style=flat-square)](https://github.com/tarusatolye/tarus-hub/releases/tag/0.3.0)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
 
-**Tarus Hub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Parla`, `Sesle`, `İndirme Yöneticisi`, `Sıkıştırma Yöneticisi`, and upcoming modules) from one place.
+**Tarus Hub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Sound Manager`, `Battery Manager`, `Monitor Manager`, `Screen Capture Tool`, `İndirme Yöneticisi`, `Sıkıştırma Yöneticisi`, and upcoming modules) from one place.
 
 ## Screenshot
 
@@ -26,8 +26,10 @@
 
 | Module | Description | Repository |
 |---|---|---|
-| **Parla** | Display brightness, contrast, color temperature & DDC/CI input switcher | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
-| **Sesle** | Master/per-app WASAPI mixer, output switcher & 10-band Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
+| **Sound Manager** | Audio level, output device, and sound manager for macOS and Windows | [`tarusatolye/ses-yoneticisi`](https://github.com/tarusatolye/ses-yoneticisi) |
+| **Battery Manager** | Battery status, Bluetooth devices, and power manager for macOS and Windows | [`tarusatolye/batarya-yoneticisi`](https://github.com/tarusatolye/batarya-yoneticisi) |
+| **Monitor Manager** | Display brightness, input, and multi-monitor manager for macOS and Windows | [`tarusatolye/monitor-yoneticisi`](https://github.com/tarusatolye/monitor-yoneticisi) |
+| **Screen Capture Tool** | Fast screenshot capture, cropping, and sharing tool for macOS and Windows | [`tarusatolye/ekran-alintisi-araci`](https://github.com/tarusatolye/ekran-alintisi-araci) |
 | **İndirme Yöneticisi** | Multi-threaded desktop download manager | [`tarusatolye/indirme-yoneticisi`](https://github.com/tarusatolye/indirme-yoneticisi) |
 | **Sıkıştırma Yöneticisi** | Desktop archiving & compression utility | [`tarusatolye/sikistirma-yoneticisi`](https://github.com/tarusatolye/sikistirma-yoneticisi) |
 
