@@ -85,36 +85,34 @@ fn candidate_paths_for_module(settings: &HubSettings, m: &ModuleState) -> Vec<(P
 
     #[cfg(target_os = "windows")]
     {
+        let folder_name = programs_folder_name(m);
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            let folder_name = match m.id.as_str() {
-                "indirme-yoneticisi" => "Indirme Yoneticisi",
-                "sikistirma-yoneticisi" => "Sikistirma Yoneticisi",
-                "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi",
-                "pdf-editor" => "PDF Editor",
-                "atolye" => "Atölye",
-                _ => m.name.as_str(),
-            };
+            let local_pb = PathBuf::from(&local);
+            // NSIS per-user default: %LOCALAPPDATA%\<ProductName>\<exe>
+            out.push((local_pb.join(&folder_name).join(&m.exe_name), false));
+            out.push((local_pb.join(&m.name).join(&m.exe_name), false));
+            out.push((local_pb.join(&m.id).join(&m.exe_name), false));
+            // %LOCALAPPDATA%\Programs\<ProductName>\<exe>
             out.push((
-                PathBuf::from(&local).join("Programs").join(folder_name).join(&m.exe_name),
+                local_pb.join("Programs").join(&folder_name).join(&m.exe_name),
                 false,
             ));
             out.push((
-                PathBuf::from(&local).join("Programs").join(&m.name).join(&m.exe_name),
+                local_pb.join("Programs").join(&m.name).join(&m.exe_name),
                 false,
             ));
         }
 
         if let Ok(pf) = std::env::var("ProgramFiles") {
-            let folder_name = match m.id.as_str() {
-                "indirme-yoneticisi" => "Indirme Yoneticisi",
-                "sikistirma-yoneticisi" => "Sikistirma Yoneticisi",
-                "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi",
-                "pdf-editor" => "PDF Editor",
-                "atolye" => "Atölye",
-                _ => m.name.as_str(),
-            };
-            out.push((PathBuf::from(&pf).join(folder_name).join(&m.exe_name), false));
-            out.push((PathBuf::from(&pf).join(&m.name).join(&m.exe_name), false));
+            let pf_pb = PathBuf::from(&pf);
+            out.push((pf_pb.join(&folder_name).join(&m.exe_name), false));
+            out.push((pf_pb.join(&m.name).join(&m.exe_name), false));
+        }
+
+        if let Ok(pf86) = std::env::var("ProgramFiles(x86)") {
+            let pf86_pb = PathBuf::from(&pf86);
+            out.push((pf86_pb.join(&folder_name).join(&m.exe_name), false));
+            out.push((pf86_pb.join(&m.name).join(&m.exe_name), false));
         }
 
         if let Ok(profile) = std::env::var("USERPROFILE") {
@@ -513,8 +511,23 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
         .map(|d| d.exists() && uninstall_key_exists(&m.id))
         .unwrap_or(false);
     let has_portable = managed_dir.exists();
+    let detected_uninstaller = detect_module_binary(settings, m).and_then(|(exe, managed)| {
+        if managed {
+            return None;
+        }
+        let dir = exe.parent()?.to_path_buf();
+        let nsis = dir.join("uninstall.exe");
+        if nsis.is_file() {
+            return Some((dir, nsis, true));
+        }
+        let inno = dir.join("unins000.exe");
+        if inno.is_file() {
+            return Some((dir, inno, false));
+        }
+        None
+    });
 
-    if !has_portable && !has_installed {
+    if !has_portable && !has_installed && detected_uninstaller.is_none() {
         return Err(format!(
             "{} Hub tarafından kurulmamış (harici konumda kurulu olabilir); mevcut dosyalarınıza dokunulmadı.",
             m.name
@@ -528,17 +541,38 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
 
     let mut removed: Vec<String> = Vec::new();
 
-    if has_installed {
-        if let Some(dir) = installed_dir.as_ref() {
-            fs::remove_dir_all(dir).map_err(|e| {
-                format!(
-                    "Modül klasörü kaldırılamadı ({}). Çalışan pencere varsa kapatıp tekrar deneyin.",
-                    e
-                )
-            })?;
-            removed.push(dir.to_string_lossy().to_string());
+    if let Some((dir, uninst_exe, is_nsis)) = detected_uninstaller {
+        let args: &[&str] = if is_nsis {
+            &["/S"]
+        } else {
+            &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
+        };
+        let status = std::process::Command::new(&uninst_exe)
+            .args(args)
+            .status()
+            .map_err(|e| format!("Kaldırma sihirbazı çalıştırılamadı ({}).", e))?;
+        if !status.success() {
+            return Err(format!("{} kaldırılamadı (çıkış kodu: {:?}).", m.name, status.code()));
         }
         remove_start_menu_shortcut(m);
+        remove_desktop_shortcut(m);
+        removed.push(dir.to_string_lossy().to_string());
+    }
+
+    if has_installed {
+        if let Some(dir) = installed_dir.as_ref() {
+            if dir.exists() {
+                fs::remove_dir_all(dir).map_err(|e| {
+                    format!(
+                        "Modül klasörü kaldırılamadı ({}). Çalışan pencere varsa kapatıp tekrar deneyin.",
+                        e
+                    )
+                })?;
+                removed.push(dir.to_string_lossy().to_string());
+            }
+        }
+        remove_start_menu_shortcut(m);
+        remove_desktop_shortcut(m);
         remove_uninstall_entry(&m.id);
     }
 
@@ -577,10 +611,17 @@ fn installed_dir_for(m: &ModuleState) -> Option<PathBuf> {
 }
 
 fn is_hub_installed_kind(m: &ModuleState, path: &Path) -> bool {
-    match installed_dir_for(m) {
-        Some(dir) => path.starts_with(&dir) && uninstall_key_exists(&m.id),
-        None => false,
+    if let Some(dir) = installed_dir_for(m) {
+        if path.starts_with(&dir) && uninstall_key_exists(&m.id) {
+            return true;
+        }
     }
+    if let Some(parent) = path.parent() {
+        if parent.join("uninstall.exe").is_file() || parent.join("unins000.exe").is_file() {
+            return true;
+        }
+    }
+    false
 }
 
 fn uninstall_subkey(id: &str) -> String {
@@ -661,6 +702,39 @@ fn remove_uninstall_entry(id: &str) {
 }
 
 #[cfg(target_os = "windows")]
+fn create_desktop_shortcut_if_missing(m: &ModuleState, exe: &Path, work_dir: &Path) {
+    let script = "$desk=[Environment]::GetFolderPath('Desktop');\
+                  if(-not $desk){exit 0};\
+                  $lnk=Join-Path $desk ($env:TH_DESC+'.lnk');\
+                  if(Test-Path $lnk){exit 0};\
+                  $s=(New-Object -ComObject WScript.Shell).CreateShortcut($lnk);\
+                  $s.TargetPath=$env:TH_TARGET;$s.WorkingDirectory=$env:TH_DIR;\
+                  $s.Description=$env:TH_DESC;$s.IconLocation=$env:TH_TARGET+',0';$s.Save()";
+    let _ = run_hidden(
+        std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+            .env("TH_TARGET", exe)
+            .env("TH_DIR", work_dir)
+            .env("TH_DESC", &m.name),
+    );
+}
+
+fn remove_desktop_shortcut(m: &ModuleState) {
+    #[cfg(target_os = "windows")]
+    {
+        let script = "$desk=[Environment]::GetFolderPath('Desktop');\
+                      if($desk){$lnk=Join-Path $desk ($env:TH_DESC+'.lnk');if(Test-Path $lnk){Remove-Item -Force $lnk -ErrorAction SilentlyContinue}}";
+        let _ = run_hidden(
+            std::process::Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+                .env("TH_DESC", &m.name),
+        );
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = m;
+}
+
+#[cfg(target_os = "windows")]
 fn create_start_menu_shortcut(m: &ModuleState, exe: &Path, work_dir: &Path) -> Result<(), String> {
     let lnk = start_menu_shortcut_path(m).ok_or_else(|| "APPDATA bulunamadı.".to_string())?;
     if let Some(parent) = lnk.parent() {
@@ -738,9 +812,16 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
                     if portable_dir.exists() {
                         remove_binaries_only(&portable_dir, m);
                     }
-                    detect_module_binary(settings, m)
-                        .map(|(p, _)| p.to_string_lossy().to_string())
-                        .unwrap_or(setup_file)
+                    if let Some((exe_path, _)) = detect_module_binary(settings, m) {
+                        if m.id == "parla" || m.id == "sesle" {
+                            if let Some(work_dir) = exe_path.parent() {
+                                create_desktop_shortcut_if_missing(m, &exe_path, work_dir);
+                            }
+                        }
+                        exe_path.to_string_lossy().to_string()
+                    } else {
+                        setup_file
+                    }
                 }
                 GithubInstallOutcome::CopiedExe(exe) => {
                     // Installed mode must not look portable.
@@ -748,6 +829,9 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
                     let exe_path = PathBuf::from(&exe);
                     if let Err(e) = create_start_menu_shortcut(m, &exe_path, &dir) {
                         return Err(format!("{} kuruldu ancak {}", m.name, e));
+                    }
+                    if m.id == "parla" || m.id == "sesle" {
+                        create_desktop_shortcut_if_missing(m, &exe_path, &dir);
                     }
                     register_uninstall_entry(m, &dir)?;
                     let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
