@@ -90,6 +90,8 @@ fn candidate_paths_for_module(settings: &HubSettings, m: &ModuleState) -> Vec<(P
                 "indirme-yoneticisi" => "Indirme Yoneticisi",
                 "sikistirma-yoneticisi" => "Sikistirma Yoneticisi",
                 "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi",
+                "pdf-editor" => "PDF Editor",
+                "atolye" => "Atölye",
                 _ => m.name.as_str(),
             };
             out.push((
@@ -107,6 +109,8 @@ fn candidate_paths_for_module(settings: &HubSettings, m: &ModuleState) -> Vec<(P
                 "indirme-yoneticisi" => "Indirme Yoneticisi",
                 "sikistirma-yoneticisi" => "Sikistirma Yoneticisi",
                 "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi",
+                "pdf-editor" => "PDF Editor",
+                "atolye" => "Atölye",
                 _ => m.name.as_str(),
             };
             out.push((PathBuf::from(&pf).join(folder_name).join(&m.exe_name), false));
@@ -232,6 +236,28 @@ fn find_local_staged_source(m: &ModuleState) -> Option<PathBuf> {
     // 2. Local Tarus workspace sibling builds
     if let Ok(profile) = std::env::var("USERPROFILE") {
         let base = PathBuf::from(&profile).join(".gemini").join("antigravity").join("scratch");
+        if m.id == "parla" {
+            for candidate in [
+                base.join("Monitarus").join("dist").join("Parla.exe"),
+                base.join("Monitarus").join("build").join("Parla.exe"),
+                base.join("parla").join("dist").join("Parla.exe"),
+            ] {
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+        if m.id == "sesle" {
+            for candidate in [
+                base.join("sesle").join("dist").join("Sesle.exe"),
+                base.join("sesle").join("native").join("dist").join("Sesle.exe"),
+                base.join("sesle").join("src-tauri").join("target").join("release").join("sesle.exe"),
+            ] {
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
         for candidate in [
             base.join(&m.id).join("src-tauri").join("target").join("release").join(&m.exe_name),
             base.join(&m.id).join("dist").join(&m.exe_name),
@@ -539,6 +565,8 @@ fn programs_folder_name(m: &ModuleState) -> String {
         "indirme-yoneticisi" => "Indirme Yoneticisi".to_string(),
         "sikistirma-yoneticisi" => "Sikistirma Yoneticisi".to_string(),
         "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi".to_string(),
+        "pdf-editor" => "PDF Editor".to_string(),
+        "atolye" => "Atölye".to_string(),
         _ => m.name.clone(),
     }
 }

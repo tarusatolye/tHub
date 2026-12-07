@@ -43,7 +43,7 @@ const TR: Record<string, string> = {
   runningBadge: "Çalışıyor",
   plannedBadge: "Yakında",
   externalBadge: "Harici Konum",
-  installModule: "Setup ile kur",
+  installModule: "Kur",
   installingModule: "Kuruluyor...",
   reinstallToHub: "Hub Dizinine Kur",
   launchApp: "Uygulamayı Aç",
@@ -138,7 +138,7 @@ const EN: Record<string, string> = {
   runningBadge: "Running",
   plannedBadge: "Planned",
   externalBadge: "External Path",
-  installModule: "Install (Setup)",
+  installModule: "Install",
   installingModule: "Installing...",
   reinstallToHub: "Install to Hub Folder",
   launchApp: "Open App",
@@ -198,6 +198,20 @@ interface LocalizedModuleCopy {
 }
 
 const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
+  parla: {
+    name: "Parla",
+    tagline: "Standalone display brightness, contrast, color temperature, and hotkey app",
+    controlsNote:
+      "Brightness, contrast, presets, and hotkeys are controlled from Parla's own window and settings.",
+    platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Standalone app"
+  },
+  sesle: {
+    name: "Sesle",
+    tagline: "Standalone audio mixer, output switcher, and 10-band equalizer app",
+    controlsNote:
+      "Master volume, per-app mixer, and equalizer presets are managed inside Sesle's own window.",
+    platformSupportNote: "Windows: WASAPI + APO EQ · Standalone app package"
+  },
   "ses-yoneticisi": {
     name: "Sound Manager",
     tagline: "Audio level, output device, and sound manager for macOS and Windows",
@@ -237,6 +251,18 @@ const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
     tagline: "Tarus file archiving and compression desktop application",
     controlsNote: "Archive formats, encryption, and compression profiles are managed in its own window.",
     platformSupportNote: "Standalone Tarus desktop app"
+  },
+  "pdf-editor": {
+    name: "PDF Editor",
+    tagline: "Advanced PDF viewing and editing application for macOS and Windows",
+    controlsNote: "PDF editing, signing, and page tools are managed inside PDF Editor's own window.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
+  },
+  atolye: {
+    name: "Atölye",
+    tagline: "Multi-purpose Tarus desktop toolbox for macOS and Windows",
+    controlsNote: "Conversion, productivity, and developer tools are managed inside Atölye's own window.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   screenshot: {
     name: "Screen Capture",

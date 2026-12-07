@@ -26,12 +26,16 @@
 
 | Module | Description | Repository |
 |---|---|---|
+| **Parla** | Display brightness, contrast, color temperature & DDC/CI input switcher | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
+| **Sesle** | Master/per-app WASAPI mixer, output switcher & 10-band Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
 | **Sound Manager** | Audio level, output device, and sound manager for macOS and Windows | [`tarusatolye/ses-yoneticisi`](https://github.com/tarusatolye/ses-yoneticisi) |
 | **Battery Manager** | Battery status, Bluetooth devices, and power manager for macOS and Windows | [`tarusatolye/batarya-yoneticisi`](https://github.com/tarusatolye/batarya-yoneticisi) |
 | **Monitor Manager** | Display brightness, input, and multi-monitor manager for macOS and Windows | [`tarusatolye/monitor-yoneticisi`](https://github.com/tarusatolye/monitor-yoneticisi) |
 | **Screen Capture Tool** | Fast screenshot capture, cropping, and sharing tool for macOS and Windows | [`tarusatolye/ekran-alintisi-araci`](https://github.com/tarusatolye/ekran-alintisi-araci) |
 | **İndirme Yöneticisi** | Multi-threaded desktop download manager | [`tarusatolye/indirme-yoneticisi`](https://github.com/tarusatolye/indirme-yoneticisi) |
 | **Sıkıştırma Yöneticisi** | Desktop archiving & compression utility | [`tarusatolye/sikistirma-yoneticisi`](https://github.com/tarusatolye/sikistirma-yoneticisi) |
+| **PDF Editor** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
+| **Atölye** | Multi-purpose Tarus desktop toolbox for macOS and Windows | [`tarusatolye/atolye`](https://github.com/tarusatolye/atolye) |
 
 ## Build
 

@@ -15,9 +15,43 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     startAtLogin: false,
     autoCheckUpdates: true,
     modulesDir: "%LOCALAPPDATA%\\Tarus\\Modules",
-    installMode: "portable"
+    installMode: "installed"
   },
   modules: [
+    {
+      id: "parla",
+      name: "Parla",
+      tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması",
+      controlsNote:
+        "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.",
+      kind: "standalone",
+      version: "0.2.0",
+      exeName: "Parla.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/parla",
+      supportedPlatforms: ["windows"],
+      platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Bağımsız uygulama"
+    },
+    {
+      id: "sesle",
+      name: "Sesle",
+      tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması",
+      controlsNote:
+        "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.",
+      kind: "standalone",
+      version: "0.2.0",
+      exeName: "Sesle.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/sesle",
+      supportedPlatforms: ["windows", "linux", "macos"],
+      platformSupportNote: "Windows: WASAPI + APO EQ · Simge durumu + Tarus Pencere"
+    },
     {
       id: "ses-yoneticisi",
       name: "Ses Yöneticisi",
@@ -83,6 +117,40 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       managedByHub: false,
       running: false,
       repoSlug: "tarusatolye/ekran-alintisi-araci",
+      supportedPlatforms: ["windows", "macos"],
+      platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
+    },
+    {
+      id: "pdf-editor",
+      name: "PDF Editor",
+      tagline: "macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme uygulaması",
+      controlsNote:
+        "PDF düzenleme, imzalama ve sayfa araçları PDF Editor uygulamasının kendi penceresinden yönetilir.",
+      kind: "standalone",
+      version: "2026.49.4",
+      exeName: "open-pdf-studio.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/pdf-editor",
+      supportedPlatforms: ["windows", "macos"],
+      platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
+    },
+    {
+      id: "atolye",
+      name: "Atölye",
+      tagline: "macOS ve Windows için çok amaçlı Tarus araç kutusu uygulaması",
+      controlsNote:
+        "Dönüştürme, üretkenlik ve geliştirici araçları Atölye uygulamasının kendi penceresinden yönetilir.",
+      kind: "standalone",
+      version: "0.0.2",
+      exeName: "atolye.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/atolye",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     }

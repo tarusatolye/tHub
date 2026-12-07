@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { t } from "../i18n";
-import type { HubSettings, InstallMode, LanguageId, ThemeId } from "../types/hub";
+import type { HubSettings, LanguageId, ThemeId } from "../types/hub";
 
 interface ThemePreview {
   id: ThemeId;
@@ -107,34 +107,6 @@ export const SettingsPanel: React.FC<Props> = ({ lang, settings, onChange }) => 
             >
               <span className="switch-knob" />
             </button>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-              paddingTop: 10,
-              borderTop: "1px solid var(--border-subtle)"
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontWeight: 500 }}>{t(lang, "installModeLabel")}</span>
-              <div style={{ display: "flex", gap: 6 }}>
-                {(["installed", "portable"] as InstallMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={`btn btn-sm ${settings.installMode === mode ? "btn-primary" : ""}`}
-                    title={mode === "installed" ? t(lang, "installTitleInstalled") : t(lang, "installTitlePortable")}
-                    onClick={() => onChange({ ...settings, installMode: mode })}
-                  >
-                    {mode === "installed" ? t(lang, "installModeInstalled") : t(lang, "installModePortable")}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{t(lang, "installModeNote")}</span>
           </div>
 
           <div

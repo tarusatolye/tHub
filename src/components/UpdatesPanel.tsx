@@ -16,7 +16,6 @@ export const UpdatesPanel: React.FC<Props> = ({
   lang,
   hubVersion,
   modules,
-  defaultInstallMode,
   onInstallOrUpdate
 }) => {
   const [checking, setChecking] = useState(false);
@@ -106,12 +105,7 @@ export const UpdatesPanel: React.FC<Props> = ({
                   </span>
                   <span className="badge mono">{item.currentVersion}</span>
                   {item.id === "tarus-hub" || mod?.installed ? (
-                    <>
-                      <span className="badge badge-success">{t(lang, "installedBadge")}</span>
-                      {mod?.installKind === "portable" && (
-                        <span className="badge badge-muted">{t(lang, "portableBadge")}</span>
-                      )}
-                    </>
+                    <span className="badge badge-success">{t(lang, "installedBadge")}</span>
                   ) : (
                     <span className="badge badge-muted">{t(lang, "notInstalledBadge")}</span>
                   )}
@@ -127,26 +121,15 @@ export const UpdatesPanel: React.FC<Props> = ({
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 {mod && !mod.installed && (
-                  <>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${defaultInstallMode === "installed" ? "btn-primary" : ""}`}
-                      title={t(lang, "installTitleInstalled")}
-                      onClick={() => onInstallOrUpdate(mod, "installed")}
-                    >
-                      <Download size={12} />
-                      <span>{t(lang, "installModule")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${defaultInstallMode === "portable" ? "btn-primary" : ""}`}
-                      title={t(lang, "installTitlePortable")}
-                      onClick={() => onInstallOrUpdate(mod, "portable")}
-                    >
-                      <Download size={12} />
-                      <span>{t(lang, "installPortable")}</span>
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    title={t(lang, "installTitleInstalled")}
+                    onClick={() => onInstallOrUpdate(mod, "installed")}
+                  >
+                    <Download size={12} />
+                    <span>{t(lang, "installModule")}</span>
+                  </button>
                 )}
                 {item.id === "tarus-hub" && item.hasUpdate && (
                   <button
@@ -163,7 +146,7 @@ export const UpdatesPanel: React.FC<Props> = ({
                   <button
                     type="button"
                     className="btn btn-sm btn-primary"
-                    onClick={() => onInstallOrUpdate(mod, mod.installKind ?? defaultInstallMode)}
+                    onClick={() => onInstallOrUpdate(mod, "installed")}
                   >
                     <Download size={12} />
                     <span>{t(lang, "updateBtn")}</span>

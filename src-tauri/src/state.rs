@@ -64,7 +64,7 @@ pub struct HubSnapshot {
 }
 
 pub fn default_install_mode() -> String {
-    "portable".to_string()
+    "installed".to_string()
 }
 
 pub fn default_modules_dir() -> String {
@@ -104,6 +104,46 @@ pub fn default_modules_dir() -> String {
 
 pub fn default_modules() -> Vec<ModuleState> {
     vec![
+        ModuleState {
+            id: "parla".to_string(),
+            name: "Parla".to_string(),
+            tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması".to_string(),
+            controls_note: "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "0.2.0".to_string(),
+            exe_name: "Parla.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            install_kind: None,
+            running: false,
+            repo_slug: Some("tarusatolye/parla".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string()],
+            platform_support_note: Some("Windows: WMI + DDC/CI + Gamma · Bağımsız uygulama".to_string()),
+        },
+        ModuleState {
+            id: "sesle".to_string(),
+            name: "Sesle".to_string(),
+            tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması".to_string(),
+            controls_note: "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "0.2.0".to_string(),
+            exe_name: "Sesle.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            install_kind: None,
+            running: false,
+            repo_slug: Some("tarusatolye/sesle".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "linux".to_string(), "macos".to_string()],
+            platform_support_note: Some("Windows: WASAPI + APO EQ · Simge durumu + Tarus Pencere".to_string()),
+        },
         ModuleState {
             id: "ses-yoneticisi".to_string(),
             name: "Ses Yöneticisi".to_string(),
@@ -225,6 +265,46 @@ pub fn default_modules() -> Vec<ModuleState> {
             platform_support_note: Some("Bağımsız Tarus masaüstü uygulaması".to_string()),
         },
         ModuleState {
+            id: "pdf-editor".to_string(),
+            name: "PDF Editor".to_string(),
+            tagline: "macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme uygulaması".to_string(),
+            controls_note: "PDF düzenleme, imzalama ve sayfa araçları PDF Editor uygulamasının kendi penceresinden yönetilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "2026.49.4".to_string(),
+            exe_name: "open-pdf-studio.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            install_kind: None,
+            running: false,
+            repo_slug: Some("tarusatolye/pdf-editor".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "macos".to_string()],
+            platform_support_note: Some("Windows & macOS · Bağımsız Tarus uygulaması".to_string()),
+        },
+        ModuleState {
+            id: "atolye".to_string(),
+            name: "Atölye".to_string(),
+            tagline: "macOS ve Windows için çok amaçlı Tarus araç kutusu uygulaması".to_string(),
+            controls_note: "Dönüştürme, üretkenlik ve geliştirici araçları Atölye uygulamasının kendi penceresinden yönetilir.".to_string(),
+            kind: "standalone".to_string(),
+            version: "0.0.2".to_string(),
+            exe_name: "atolye.exe".to_string(),
+            auto_start: false,
+            installed: false,
+            install_path: None,
+            managed_by_hub: false,
+            install_kind: None,
+            running: false,
+            repo_slug: Some("tarusatolye/atolye".to_string()),
+            latest_version: None,
+            update_available: false,
+            supported_platforms: vec!["windows".to_string(), "macos".to_string()],
+            platform_support_note: Some("Windows & macOS · Bağımsız Tarus uygulaması".to_string()),
+        },
+        ModuleState {
             id: "resource-bar".to_string(),
             name: "Sistem Kaynakları".to_string(),
             tagline: "CPU, RAM ve ağ yükünü bağımsız kompakt barda gösterir".to_string(),
@@ -304,9 +384,7 @@ pub fn load_config() -> HubConfig {
                 }
             }
             parsed.modules = merged;
-            if parsed.settings.install_mode != "installed" && parsed.settings.install_mode != "portable" {
-                parsed.settings.install_mode = default_install_mode();
-            }
+            parsed.settings.install_mode = "installed".to_string();
             if parsed.settings.modules_dir.trim().is_empty() {
                 parsed.settings.modules_dir = defaults.settings.modules_dir;
             }

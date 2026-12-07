@@ -26,12 +26,16 @@
 
 | Modül | Açıklama | Depo |
 |---|---|---|
+| **Parla** | Ekran parlaklık, kontrast, renk sıcaklığı ve DDC/CI giriş kaynağı kontrolü | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
+| **Sesle** | Sistem/uygulama ses mikseri, çıkış cihazı seçimi ve 10-bant Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
 | **Ses Yöneticisi** | macOS ve Windows için ses düzeyi, çıkış cihazı ve ses yönetimi | [`tarusatolye/ses-yoneticisi`](https://github.com/tarusatolye/ses-yoneticisi) |
 | **Batarya Yöneticisi** | macOS ve Windows için pil durumu, Bluetooth cihazlar ve güç yönetimi | [`tarusatolye/batarya-yoneticisi`](https://github.com/tarusatolye/batarya-yoneticisi) |
 | **Monitör Yöneticisi** | macOS ve Windows için ekran parlaklığı, giriş ve çoklu monitör yönetimi | [`tarusatolye/monitor-yoneticisi`](https://github.com/tarusatolye/monitor-yoneticisi) |
 | **Ekran Alıntısı Aracı** | macOS ve Windows için hızlı ekran görüntüsü alma ve kırpma aracı | [`tarusatolye/ekran-alintisi-araci`](https://github.com/tarusatolye/ekran-alintisi-araci) |
 | **İndirme Yöneticisi** | Çok parçacıklı masaüstü indirme yöneticisi | [`tarusatolye/indirme-yoneticisi`](https://github.com/tarusatolye/indirme-yoneticisi) |
 | **Sıkıştırma Yöneticisi** | Masaüstü arşivleme ve sıkıştırma uygulaması | [`tarusatolye/sikistirma-yoneticisi`](https://github.com/tarusatolye/sikistirma-yoneticisi) |
+| **PDF Editor** | macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
+| **Atölye** | macOS ve Windows için çok amaçlı Tarus araç kutusu | [`tarusatolye/atolye`](https://github.com/tarusatolye/atolye) |
 
 ## Derleme
 

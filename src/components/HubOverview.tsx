@@ -9,12 +9,14 @@ import {
   Cpu,
   Download,
   ExternalLink,
+  FileText,
   FolderOpen,
   HardDriveDownload,
   Monitor,
   RefreshCw,
   Square,
   Trash2,
+  Wrench,
   X
 } from "lucide-react";
 import { openExternalUrl } from "../api/tauri";
@@ -38,6 +40,24 @@ type FilterId = "all" | "installed" | "available" | "planned";
 
 function getModuleIcon(id: string) {
   switch (id) {
+    case "parla":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M11 7.2A4.8 4.8 0 1 0 11 16.8A6.5 6.5 0 0 1 11 7.2Z"
+            fill="currentColor"
+          />
+          <circle cx="16.4" cy="12" r="5.2" fill="currentColor" />
+          <g stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+            <line x1="10" y1="5.2" x2="10" y2="2.6" />
+            <line x1="5.7" y1="7.2" x2="3.9" y2="5.4" />
+            <line x1="4.4" y1="12" x2="2.0" y2="12" />
+            <line x1="5.7" y1="16.8" x2="3.9" y2="18.6" />
+            <line x1="10" y1="18.8" x2="10" y2="21.4" />
+          </g>
+        </svg>
+      );
+    case "sesle":
     case "ses-yoneticisi":
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -61,6 +81,10 @@ function getModuleIcon(id: string) {
       return <HardDriveDownload size={18} />;
     case "sikistirma-yoneticisi":
       return <Archive size={18} />;
+    case "pdf-editor":
+      return <FileText size={18} />;
+    case "atolye":
+      return <Wrench size={18} />;
     default:
       return <Monitor size={18} />;
   }
@@ -70,7 +94,6 @@ export const HubOverview: React.FC<Props> = ({
   lang,
   modules,
   busyId,
-  defaultInstallMode,
   onRefresh,
   onInstall,
   onUninstall,
@@ -156,8 +179,8 @@ export const HubOverview: React.FC<Props> = ({
                           width: 34,
                           height: 34,
                           borderRadius: 8,
-                          background: m.installed ? "var(--accent-soft)" : "var(--bg-input)",
-                          color: m.installed ? "var(--link-blue)" : "var(--text-muted)",
+                          background: "var(--accent-soft)",
+                          color: "var(--link-blue)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -173,27 +196,10 @@ export const HubOverview: React.FC<Props> = ({
                           </span>
                           <span className="badge mono">{m.version}</span>
                           {m.installed ? (
-                            <>
-                              <span className="badge badge-success">
-                                <CheckCircle2 size={10} />
-                                {t(lang, "installedBadge")}
-                              </span>
-                              <span className="badge badge-muted">
-                                {m.installKind === "installed" ? t(lang, "setupBadge") : t(lang, "portableBadge")}
-                              </span>
-                              {m.managedByHub && !m.running && (
-                                <button
-                                  type="button"
-                                  className="badge"
-                                  style={{ cursor: "pointer", background: "var(--bg-input)" }}
-                                  disabled={isBusy}
-                                  title={m.installKind === "installed" ? t(lang, "installTitlePortable") : t(lang, "installTitleInstalled")}
-                                  onClick={() => onInstall(m, m.installKind === "installed" ? "portable" : "installed")}
-                                >
-                                  {m.installKind === "installed" ? t(lang, "switchToPortable") : t(lang, "switchToSetup")}
-                                </button>
-                              )}
-                            </>
+                            <span className="badge badge-success">
+                              <CheckCircle2 size={10} />
+                              {t(lang, "installedBadge")}
+                            </span>
                           ) : (
                             <span className="badge badge-muted">{t(lang, "notInstalledBadge")}</span>
                           )}
@@ -376,25 +382,14 @@ export const HubOverview: React.FC<Props> = ({
                         )}
                         <button
                           type="button"
-                          className={`btn btn-sm ${defaultInstallMode === "installed" ? "btn-primary" : ""}`}
-                          style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
+                          className="btn btn-sm btn-primary"
+                          style={{ padding: "0 10px", fontSize: 11.5, gap: 4 }}
                           title={t(lang, "installTitleInstalled")}
                           disabled={isBusy}
                           onClick={() => onInstall(m, "installed")}
                         >
                           <Download size={12} />
                           <span>{isBusy ? t(lang, "installingModule") : t(lang, "installModule")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${defaultInstallMode === "portable" ? "btn-primary" : ""}`}
-                          style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
-                          title={t(lang, "installTitlePortable")}
-                          disabled={isBusy}
-                          onClick={() => onInstall(m, "portable")}
-                        >
-                          <Download size={12} />
-                          <span>{isBusy ? t(lang, "installingModule") : t(lang, "installPortable")}</span>
                         </button>
                       </div>
                     </div>
