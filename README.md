@@ -2,7 +2,7 @@
 
 🇹🇷 **Türkçe** | [🇬🇧 English](README.en.md)
 
-[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.0-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.0)
+[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.1-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.1)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
 [![Lisans](https://img.shields.io/badge/lisans-MIT-16a34a?style=flat-square)](LICENSE)
 
