@@ -1,6 +1,6 @@
 [package]
 name = "tarus-hub"
-version = "0.3.2"
+version = "0.3.3"
 description = "Tarus Hub - Modular desktop control center"
 authors = ["Tarus <yazilim@tarus.tr>"]
 edition = "2021"

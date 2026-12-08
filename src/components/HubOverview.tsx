@@ -40,6 +40,24 @@ type FilterId = "all" | "installed" | "available" | "planned";
 
 function getModuleIcon(id: string) {
   switch (id) {
+    case "parla":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M11 7.2A4.8 4.8 0 1 0 11 16.8A6.5 6.5 0 0 1 11 7.2Z"
+            fill="currentColor"
+          />
+          <circle cx="16.4" cy="12" r="5.2" fill="currentColor" />
+          <g stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+            <line x1="10" y1="5.2" x2="10" y2="2.6" />
+            <line x1="5.7" y1="7.2" x2="3.9" y2="5.4" />
+            <line x1="4.4" y1="12" x2="2.0" y2="12" />
+            <line x1="5.7" y1="16.8" x2="3.9" y2="18.6" />
+            <line x1="10" y1="18.8" x2="10" y2="21.4" />
+          </g>
+        </svg>
+      );
+    case "sesle":
     case "ses-yoneticisi":
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">

@@ -2,11 +2,11 @@
 
 [🇹🇷 Türkçe](README.md) | 🇬🇧 **English**
 
-[![Version](https://img.shields.io/badge/version-0.3.2-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.2)
+[![Version](https://img.shields.io/badge/version-0.3.3-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.3)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
 
-**tHub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Sound Manager`, `Battery Manager`, `Monitor Manager`, `Screen Capture Tool`, `tIDM`, `tRar`, and upcoming modules) from one place.
+**tHub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit`, and upcoming modules) from one place.
 
 ## Screenshot
 
@@ -26,14 +26,16 @@
 
 | Module | Description | Repository |
 |---|---|---|
-| **Sound Manager** | Audio level, output device, and sound manager for macOS and Windows | [`tarusatolye/tSes`](https://github.com/tarusatolye/tSes) |
-| **Battery Manager** | Battery status, Bluetooth devices, and power manager for macOS and Windows | [`tarusatolye/tBatarya`](https://github.com/tarusatolye/tBatarya) |
-| **Monitor Manager** | Display brightness, input, and multi-monitor manager for macOS and Windows | [`tarusatolye/tMonitor`](https://github.com/tarusatolye/tMonitor) |
-| **Screen Capture Tool** | Fast screenshot capture, cropping, and sharing tool for macOS and Windows | [`tarusatolye/tShot`](https://github.com/tarusatolye/tShot) |
+| **Parla** | Display brightness, contrast, color temperature & DDC/CI input switcher | [`tarusatolye/parla`](https://github.com/tarusatolye/parla) |
+| **Sesle** | Master/per-app WASAPI mixer, output switcher & 10-band Equalizer APO | [`tarusatolye/sesle`](https://github.com/tarusatolye/sesle) |
+| **tSes** | Audio level, output device, and sound manager for macOS and Windows | [`tarusatolye/tSes`](https://github.com/tarusatolye/tSes) |
+| **tBatarya** | Battery status, Bluetooth devices, and power manager for macOS and Windows | [`tarusatolye/tBatarya`](https://github.com/tarusatolye/tBatarya) |
+| **tMonitor** | Display brightness, input, and multi-monitor manager for macOS and Windows | [`tarusatolye/tMonitor`](https://github.com/tarusatolye/tMonitor) |
+| **tShot** | Fast screenshot capture, cropping, and sharing tool for macOS and Windows | [`tarusatolye/tShot`](https://github.com/tarusatolye/tShot) |
 | **tIDM** | Multi-threaded desktop download manager | [`tarusatolye/tIDM`](https://github.com/tarusatolye/tIDM) |
 | **tRar** | Desktop archiving & compression utility | [`tarusatolye/tRar`](https://github.com/tarusatolye/tRar) |
 | **PDF Editor** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
-| **Atölye** | Multi-purpose Tarus desktop toolbox for macOS and Windows | [`tarusatolye/atolye`](https://github.com/tarusatolye/atolye) |
+| **tKit** | Multi-purpose Tarus desktop toolbox for macOS and Windows | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
 
 ## Build
 

@@ -198,42 +198,56 @@ interface LocalizedModuleCopy {
 }
 
 const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
+  parla: {
+    name: "Parla",
+    tagline: "Standalone display brightness, contrast, color temperature, and hotkey app",
+    controlsNote:
+      "Brightness, contrast, presets, and hotkeys are controlled from Parla's own window and settings.",
+    platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Standalone app"
+  },
+  sesle: {
+    name: "Sesle",
+    tagline: "Standalone audio mixer, output switcher, and 10-band equalizer app",
+    controlsNote:
+      "Master volume, per-app mixer, and equalizer presets are managed inside Sesle's own window.",
+    platformSupportNote: "Windows: WASAPI + APO EQ · Standalone app package"
+  },
   "ses-yoneticisi": {
-    name: "Sound Manager",
+    name: "tSes",
     tagline: "Audio level, output device, and sound manager for macOS and Windows",
     controlsNote:
-      "Audio levels, output device selection, and sound settings are managed inside Sound Manager's own window.",
+      "Audio levels, output device selection, and sound settings are managed inside tSes's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "batarya-yoneticisi": {
-    name: "Battery Manager",
+    name: "tBatarya",
     tagline: "Battery status, Bluetooth devices, and power manager for macOS and Windows",
     controlsNote:
-      "Battery health, connected device percentages, and power options are managed inside Battery Manager.",
+      "Battery health, connected device percentages, and power options are managed inside tBatarya.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "monitor-yoneticisi": {
-    name: "Monitor Manager",
+    name: "tMonitor",
     tagline: "Display brightness, input, and multi-monitor manager for macOS and Windows",
     controlsNote:
-      "Brightness, monitor profiles, and display settings are controlled from Monitor Manager's own window.",
+      "Brightness, monitor profiles, and display settings are controlled from tMonitor's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "ekran-alintisi-araci": {
-    name: "Screen Capture Tool",
+    name: "tShot",
     tagline: "Fast screenshot capture, cropping, and sharing tool for macOS and Windows",
     controlsNote:
-      "Region selection, shortcuts, and capture options are managed from Screen Capture Tool's own window.",
+      "Region selection, shortcuts, and capture options are managed from tShot's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "indirme-yoneticisi": {
-    name: "Download Manager",
+    name: "tIDM",
     tagline: "Tarus multi-threaded desktop download manager application",
     controlsNote: "Download queues, speed limits, and connections are managed inside its own settings.",
     platformSupportNote: "Standalone Tarus desktop app"
   },
   "sikistirma-yoneticisi": {
-    name: "Archive Manager",
+    name: "tRar",
     tagline: "Tarus file archiving and compression desktop application",
     controlsNote: "Archive formats, encryption, and compression profiles are managed in its own window.",
     platformSupportNote: "Standalone Tarus desktop app"
@@ -245,9 +259,9 @@ const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   atolye: {
-    name: "Atölye",
+    name: "tKit",
     tagline: "Multi-purpose Tarus desktop toolbox for macOS and Windows",
-    controlsNote: "Conversion, productivity, and developer tools are managed inside Atölye's own window.",
+    controlsNote: "Conversion, productivity, and developer tools are managed inside tKit's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   screenshot: {

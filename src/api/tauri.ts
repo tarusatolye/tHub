@@ -19,6 +19,40 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
   },
   modules: [
     {
+      id: "parla",
+      name: "Parla",
+      tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması",
+      controlsNote:
+        "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.",
+      kind: "standalone",
+      version: "0.2.0",
+      exeName: "Parla.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/parla",
+      supportedPlatforms: ["windows"],
+      platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Bağımsız uygulama"
+    },
+    {
+      id: "sesle",
+      name: "Sesle",
+      tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması",
+      controlsNote:
+        "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.",
+      kind: "standalone",
+      version: "0.2.0",
+      exeName: "Sesle.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/sesle",
+      supportedPlatforms: ["windows", "linux", "macos"],
+      platformSupportNote: "Windows: WASAPI + APO EQ · Simge durumu + Tarus Pencere"
+    },
+    {
       id: "ses-yoneticisi",
       name: "tSes",
       tagline: "macOS ve Windows için ses düzeyi, çıkış cihazı ve ses yönetimi uygulaması",
@@ -105,18 +139,18 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     },
     {
       id: "atolye",
-      name: "Atölye",
+      name: "tKit",
       tagline: "macOS ve Windows için çok amaçlı Tarus araç kutusu uygulaması",
       controlsNote:
-        "Dönüştürme, üretkenlik ve geliştirici araçları Atölye uygulamasının kendi penceresinden yönetilir.",
+        "Dönüştürme, üretkenlik ve geliştirici araçları tKit uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",
-      version: "0.0.2",
+      version: "0.0.4",
       exeName: "atolye.exe",
       autoStart: false,
       installed: false,
       managedByHub: false,
       running: false,
-      repoSlug: "tarusatolye/atolye",
+      repoSlug: "tarusatolye/tKit",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     }
