@@ -1,18 +1,24 @@
-# tHub
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/afis-koyu.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/readme/afis-acik.svg">
+  <img alt="tHub — Windows" src="docs/readme/afis-koyu.svg" width="100%">
+</picture>
 
-🇹🇷 **Türkçe** | [🇬🇧 English](README.en.md)
+<p align="center">
+  <a href="LICENSE"><img alt="Lisans: MIT" src="https://img.shields.io/badge/lisans-MIT-c8b89a?style=flat-square&labelColor=0c0b0a"></a>
+  <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows-c8b89a?style=flat-square&labelColor=0c0b0a">
+  <a href="https://github.com/tarusatolye/tHub/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/tarusatolye/tHub?style=flat-square&color=c8b89a&labelColor=0c0b0a&label=s%C3%BCr%C3%BCm"></a>
+</p>
 
-[![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.3-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.3)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
-[![Lisans](https://img.shields.io/badge/lisans-MIT-16a34a?style=flat-square)](LICENSE)
+<p align="center"><b>Türkçe</b> · <a href="README.en.md">English</a></p>
 
 **tHub**, Tarus masaüstü araçlarını (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit` ve yakında eklenecek bağımsız modüller) tek merkezden kuran, güncelleyen ve yöneten hafif masaüstü kontrol merkezidir.
 
-## Ekran Görüntüsü
+### ◢ Ekran Görüntüsü
 
 ![tHub Ana Ekran](docs/screenshots/hub-overview.png)
 
-## Öne Çıkan Özellikler
+### ◢ Ne yapar
 
 - **Kurulu (Setup) ve Portable Kurulum Modları**:
   - **Setup / Kurulu**: Sürümde Setup dosyası varsa (ör. `Indirme-Yoneticisi-Setup-*.exe`) onu çalıştırır; yoksa `%LOCALAPPDATA%\Programs\<Modül>\` altına kurar, Başlat menüsü kısayolu ve Windows Uygulamalar kaldırma kaydı ekler.
@@ -22,7 +28,7 @@
 - **Bağımsız Modül Mimarisi**: tHub yalnızca kurar, günceller ve başlatır; her modül kendi penceresinden ve sistem tepsisi simgesinden bağımsız çalışır.
 - **Tema ve Dil Desteği**: 9 Tarus teması (Sistem dahil), özel vurgu rengi ve anında **Türkçe / English** dil geçişi.
 
-## Desteklenen Modüller
+### ◢ Desteklenen Modüller
 
 | Modül | Açıklama | Depo |
 |---|---|---|
@@ -34,17 +40,25 @@
 | **tShot** | macOS ve Windows için hızlı ekran görüntüsü alma ve kırpma aracı | [`tarusatolye/tShot`](https://github.com/tarusatolye/tShot) |
 | **tIDM** | Çok parçacıklı masaüstü indirme yöneticisi | [`tarusatolye/tIDM`](https://github.com/tarusatolye/tIDM) |
 | **tRar** | Masaüstü arşivleme ve sıkıştırma uygulaması | [`tarusatolye/tRar`](https://github.com/tarusatolye/tRar) |
-| **PDF Editor** | macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
+| **tPDF** | macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
 | **tKit** | macOS ve Windows için çok amaçlı Tarus araç kutusu | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
 
-## Derleme
+### ◢ Kurulum
+
+[**Son sürümü indir →**](https://github.com/tarusatolye/tHub/releases/latest)
+
+- **Windows 10/11:** `tHub.exe` dosyasını indirip çalıştırın. İmzasız sürümde SmartScreen uyarı verirse *Ek bilgi → Yine de çalıştır*ı seçin.
+
+### ◢ Kaynaktan derleme
 
 ```bash
 npm install
 npm run tauri build -- --no-bundle
 ```
 
-## Kullanım Sözleşmesi ve Lisans
+### ◢ Lisans ve atıf
 
 - Kullanım koşulları ve sorumluluk reddi: [KULLANIM-SOZLESMESI.md](KULLANIM-SOZLESMESI.md)
 - Açık kaynak lisansı: [LICENSE](LICENSE)
+
+<p align="center"><sub><a href="https://tarus.tr">tarus.tr</a> · <a href="mailto:bilgi@tarus.tr">bilgi@tarus.tr</a> · PAFTA 09 · MERKEZ · ÇARŞAMBA, SAMSUN</sub></p>

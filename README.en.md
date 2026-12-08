@@ -1,18 +1,24 @@
-# tHub
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/afis-koyu.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/readme/afis-acik.svg">
+  <img alt="tHub — Windows" src="docs/readme/afis-koyu.svg" width="100%">
+</picture>
 
-[🇹🇷 Türkçe](README.md) | 🇬🇧 **English**
+<p align="center">
+  <a href="LICENSE"><img alt="Lisans: MIT" src="https://img.shields.io/badge/lisans-MIT-c8b89a?style=flat-square&labelColor=0c0b0a"></a>
+  <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows-c8b89a?style=flat-square&labelColor=0c0b0a">
+  <a href="https://github.com/tarusatolye/tHub/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/tarusatolye/tHub?style=flat-square&color=c8b89a&labelColor=0c0b0a&label=s%C3%BCr%C3%BCm"></a>
+</p>
 
-[![Version](https://img.shields.io/badge/version-0.3.3-2c7be5?style=flat-square)](https://github.com/tarusatolye/tHub/releases/tag/0.3.3)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0f172a?style=flat-square)](#)
-[![License](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
+<p align="center"><a href="README.md">Türkçe</a> · <b>English</b></p>
 
 **tHub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit`, and upcoming modules) from one place.
 
-## Screenshot
+### ◢ Screenshot
 
 ![tHub Overview](docs/screenshots/hub-overview-en.png)
 
-## Key Features
+### ◢ What it does
 
 - **Installed (Setup) & Portable Modes**:
   - **Setup / Installed**: Runs the release Setup installer when provided (e.g. `*-Setup-*.exe`), or installs into `%LOCALAPPDATA%\Programs\<Module>\` with a Start Menu shortcut and Windows Apps uninstall entry.
@@ -22,7 +28,7 @@
 - **Standalone Module Architecture**: tHub handles installation, updates, and launching; each utility runs independently with its own tray icon and settings.
 - **Themes & Bilingual UI**: 9 Tarus themes (including Windows System), custom accent color, and instant **Turkish / English** switching.
 
-## Supported Modules
+### ◢ Supported Modules
 
 | Module | Description | Repository |
 |---|---|---|
@@ -34,17 +40,25 @@
 | **tShot** | Fast screenshot capture, cropping, and sharing tool for macOS and Windows | [`tarusatolye/tShot`](https://github.com/tarusatolye/tShot) |
 | **tIDM** | Multi-threaded desktop download manager | [`tarusatolye/tIDM`](https://github.com/tarusatolye/tIDM) |
 | **tRar** | Desktop archiving & compression utility | [`tarusatolye/tRar`](https://github.com/tarusatolye/tRar) |
-| **PDF Editor** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
+| **tPDF** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
 | **tKit** | Multi-purpose Tarus desktop toolbox for macOS and Windows | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
 
-## Build
+### ◢ Install
+
+[**Download the latest release →**](https://github.com/tarusatolye/tHub/releases/latest)
+
+- **Windows 10/11:** download `tHub.exe` and run it. If SmartScreen warns about an unsigned build, choose *More info → Run anyway*.
+
+### ◢ Build from source
 
 ```bash
 npm install
 npm run tauri build -- --no-bundle
 ```
 
-## User Agreement & License
+### ◢ License
 
 - Terms & Disclaimer (TR): [KULLANIM-SOZLESMESI.md](KULLANIM-SOZLESMESI.md)
 - Open-source license: [LICENSE](LICENSE)
+
+<p align="center"><sub><a href="https://tarus.tr">tarus.tr</a> · <a href="mailto:bilgi@tarus.tr">bilgi@tarus.tr</a> · PAFTA 09 · MERKEZ · ÇARŞAMBA, SAMSUN</sub></p>
