@@ -144,6 +144,62 @@ pub fn detect_module_binary(settings: &HubSettings, m: &ModuleState) -> Option<(
     None
 }
 
+#[cfg(target_os = "windows")]
+fn read_exe_file_version(path: &Path) -> Option<String> {
+    use windows::Win32::Storage::FileSystem::{
+        GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO,
+    };
+    let wide: Vec<u16> = path
+        .to_string_lossy()
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut handle = 0u32;
+    let size = unsafe { GetFileVersionInfoSizeW(windows::core::PCWSTR(wide.as_ptr()), Some(&mut handle)) };
+    if size == 0 {
+        return None;
+    }
+    let mut buf = vec![0u8; size as usize];
+    let ok = unsafe {
+        GetFileVersionInfoW(
+            windows::core::PCWSTR(wide.as_ptr()),
+            handle,
+            size,
+            buf.as_mut_ptr() as *mut _,
+        )
+    };
+    if ok.is_err() {
+        return None;
+    }
+    let sub: Vec<u16> = "\\\0".encode_utf16().collect();
+    let mut ptr: *mut std::ffi::c_void = std::ptr::null_mut();
+    let mut len = 0u32;
+    let q = unsafe {
+        VerQueryValueW(
+            buf.as_ptr() as *const _,
+            windows::core::PCWSTR(sub.as_ptr()),
+            &mut ptr,
+            &mut len,
+        )
+    };
+    if !q.as_bool() || ptr.is_null() || (len as usize) < std::mem::size_of::<VS_FIXEDFILEINFO>() {
+        return None;
+    }
+    let info = unsafe { &*(ptr as *const VS_FIXEDFILEINFO) };
+    let major = (info.dwFileVersionMS >> 16) & 0xFFFF;
+    let minor = info.dwFileVersionMS & 0xFFFF;
+    let build = (info.dwFileVersionLS >> 16) & 0xFFFF;
+    if major == 0 && minor == 0 && build == 0 {
+        return None;
+    }
+    Some(format!("{}.{}.{}", major, minor, build))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn read_exe_file_version(_path: &Path) -> Option<String> {
+    None
+}
+
 pub fn refresh_module_runtime_status(settings: &HubSettings, modules: &mut [ModuleState]) {
     let running = running_process_names();
     for m in modules {
@@ -158,6 +214,9 @@ pub fn refresh_module_runtime_status(settings: &HubSettings, modules: &mut [Modu
         if let Some((path, managed)) = detect_module_binary(settings, m) {
             m.installed = true;
             m.install_path = Some(path.to_string_lossy().to_string());
+            if let Some(ver) = read_exe_file_version(&path) {
+                m.version = ver;
+            }
             let hub_installed = !managed && is_hub_installed_kind(m, &path);
             m.managed_by_hub = managed || hub_installed;
             m.install_kind = if hub_installed {
