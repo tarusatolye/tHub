@@ -333,6 +333,77 @@ fn pick_github_asset<'a>(
         })
 }
 
+fn fetch_github_latest_release_web(repo: &str) -> Result<GithubReleaseDto, String> {
+    let latest_url = format!("https://github.com/{}/releases/latest", repo);
+    let resp = ureq::get(&latest_url)
+        .set("User-Agent", "TarusHub/0.3.3")
+        .call()
+        .map_err(|e| format!("{}", e))?;
+
+    let final_url = resp.get_url().to_string();
+    let tag = final_url
+        .rsplit('/')
+        .next()
+        .map(|s| s.split('?').next().unwrap_or(s).to_string())
+        .filter(|s| !s.is_empty() && s != "releases" && s != "latest")
+        .ok_or_else(|| "GitHub release etiketi çözümlenemedi.".to_string())?;
+
+    let assets_url = format!("https://github.com/{}/releases/expanded_assets/{}", repo, tag);
+    let html = ureq::get(&assets_url)
+        .set("User-Agent", "TarusHub/0.3.3")
+        .call()
+        .map_err(|e| format!("{}", e))?
+        .into_string()
+        .map_err(|e| format!("{}", e))?;
+
+    let mut assets: Vec<GithubAssetDto> = Vec::new();
+    let mut rest = html.as_str();
+    while let Some(pos) = rest.find("href=\"") {
+        rest = &rest[pos + 6..];
+        let Some(end) = rest.find('"') else { break };
+        let href = &rest[..end];
+        rest = &rest[end + 1..];
+        if href.contains("/releases/download/") {
+            let full_url = if href.starts_with("http") {
+                href.to_string()
+            } else {
+                format!("https://github.com{}", href)
+            };
+            let raw_name = full_url.rsplit('/').next().unwrap_or("");
+            let name = raw_name.split('?').next().unwrap_or(raw_name).to_string();
+            if !name.is_empty() && !assets.iter().any(|a| a.name == name) {
+                assets.push(GithubAssetDto {
+                    name,
+                    browser_download_url: full_url,
+                });
+            }
+        }
+    }
+
+    Ok(GithubReleaseDto {
+        tag_name: Some(tag),
+        html_url: Some(final_url),
+        assets,
+    })
+}
+
+fn fetch_github_latest_release(repo: &str) -> Result<GithubReleaseDto, String> {
+    let api_url = format!("https://api.github.com/repos/{}/releases/latest", repo);
+    match ureq::get(&api_url)
+        .set("User-Agent", "TarusHub/0.3.3")
+        .set("Accept", "application/vnd.github+json")
+        .call()
+    {
+        Ok(resp) => match resp.into_json::<GithubReleaseDto>() {
+            Ok(dto) => Ok(dto),
+            Err(api_err) => fetch_github_latest_release_web(repo)
+                .map_err(|web_err| format!("{} / {}", api_err, web_err)),
+        },
+        Err(api_err) => fetch_github_latest_release_web(repo)
+            .map_err(|web_err| format!("{} / {}", api_err, web_err)),
+    }
+}
+
 fn try_install_from_github(
     m: &ModuleState,
     dest_dir: &Path,
@@ -345,21 +416,12 @@ fn try_install_from_github(
         .filter(|s| !s.is_empty())
         .ok_or_else(|| format!("{} için indirme kaynağı tanımlı değil.", m.name))?;
 
-    let api_url = format!("https://api.github.com/repos/{}/releases/latest", repo);
-    let resp = ureq::get(&api_url)
-        .set("User-Agent", "TarusHub/0.1.0")
-        .set("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| {
-            format!(
-                "{} GitHub Releases üzerinden indirilemedi ({}).",
-                m.name, e
-            )
-        })?;
-
-    let release: GithubReleaseDto = resp
-        .into_json()
-        .map_err(|e| format!("Sürüm bilgisi okunamadı: {}", e))?;
+    let release = fetch_github_latest_release(repo).map_err(|e| {
+        format!(
+            "{} GitHub Releases üzerinden indirilemedi ({}).",
+            m.name, e
+        )
+    })?;
 
     let (asset, is_setup) = pick_github_asset(&release.assets, &m.exe_name, mode).ok_or_else(|| {
         format!(
@@ -596,6 +658,9 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
 
 fn programs_folder_name(m: &ModuleState) -> String {
     match m.id.as_str() {
+        "ses-yoneticisi" => "Ses Yöneticisi".to_string(),
+        "batarya-yoneticisi" => "Batarya Yöneticisi".to_string(),
+        "monitor-yoneticisi" => "Monitör Yöneticisi".to_string(),
         "indirme-yoneticisi" => "Indirme Yoneticisi".to_string(),
         "sikistirma-yoneticisi" => "Sikistirma Yoneticisi".to_string(),
         "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi".to_string(),
@@ -800,6 +865,12 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
         return Err(format!("{} henüz planlanan bir modüldür.", m.name));
     }
 
+    let was_running = running_process_names().contains(&m.exe_name.to_lowercase());
+    if was_running {
+        let _ = stop_module(m);
+        std::thread::sleep(std::time::Duration::from_millis(400));
+    }
+
     if mode == "installed" {
         #[cfg(target_os = "windows")]
         {
@@ -841,6 +912,13 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
                     exe
                 }
             };
+            if was_running {
+                let mut cmd = std::process::Command::new(&result_path);
+                if m.id == "parla" || m.id == "sesle" {
+                    cmd.arg("--minimized");
+                }
+                let _ = cmd.spawn();
+            }
             return Ok(result_path);
         }
         #[cfg(not(target_os = "windows"))]
@@ -934,39 +1012,23 @@ pub fn apply_windows_startup(enabled: bool) {
 }
 
 fn check_single_repo(id: &str, name: &str, current_version: &str, repo: &str) -> ReleaseCheckResult {
-    let api_url = format!("https://api.github.com/repos/{}/releases/latest", repo);
     let fallback_url = format!("https://github.com/{}/releases", repo);
 
-    match ureq::get(&api_url)
-        .set("User-Agent", "TarusHub/0.1.0")
-        .set("Accept", "application/vnd.github+json")
-        .call()
-    {
-        Ok(resp) => match resp.into_json::<GithubReleaseDto>() {
-            Ok(dto) => {
-                let tag = dto.tag_name.unwrap_or_else(|| current_version.to_string());
-                let latest = tag.trim().trim_start_matches('v').to_string();
-                let has_update = parse_semver_tuple(&latest) > parse_semver_tuple(current_version);
-                ReleaseCheckResult {
-                    id: id.to_string(),
-                    name: name.to_string(),
-                    current_version: current_version.to_string(),
-                    latest_version: latest,
-                    has_update,
-                    release_url: dto.html_url.unwrap_or(fallback_url),
-                    error: None,
-                }
-            }
-            Err(e) => ReleaseCheckResult {
+    match fetch_github_latest_release(repo) {
+        Ok(dto) => {
+            let tag = dto.tag_name.unwrap_or_else(|| current_version.to_string());
+            let latest = tag.trim().trim_start_matches('v').to_string();
+            let has_update = parse_semver_tuple(&latest) > parse_semver_tuple(current_version);
+            ReleaseCheckResult {
                 id: id.to_string(),
                 name: name.to_string(),
                 current_version: current_version.to_string(),
-                latest_version: current_version.to_string(),
-                has_update: false,
-                release_url: fallback_url,
-                error: Some(format!("Parse error: {}", e)),
-            },
-        },
+                latest_version: latest,
+                has_update,
+                release_url: dto.html_url.unwrap_or(fallback_url),
+                error: None,
+            }
+        }
         Err(e) => ReleaseCheckResult {
             id: id.to_string(),
             name: name.to_string(),
