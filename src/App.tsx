@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { DownloadCloud, Info, LayoutGrid, Settings } from "lucide-react";
+import { Info, LayoutGrid, Settings } from "lucide-react";
 import {
   INITIAL_SNAPSHOT,
+  checkModuleUpdates,
   getHubSnapshot,
   installModule,
   launchModule,
   openModuleFolder,
+  selfUpdateHub,
   stopModule,
   uninstallModule,
   updateHubSettings
@@ -13,11 +15,17 @@ import {
 import { AboutPanel } from "./components/AboutPanel";
 import { HubOverview } from "./components/HubOverview";
 import { SettingsPanel } from "./components/SettingsPanel";
-import { UpdatesPanel } from "./components/UpdatesPanel";
 import { getModuleText, t } from "./i18n";
-import type { HubSettings, HubSnapshot, InstallMode, ModuleState, ThemeId } from "./types/hub";
+import type {
+  HubSettings,
+  HubSnapshot,
+  InstallMode,
+  ModuleState,
+  ReleaseCheckResult,
+  ThemeId
+} from "./types/hub";
 
-type TabId = "modules" | "updates" | "settings" | "about";
+type TabId = "modules" | "settings" | "about";
 
 function resolveDomTheme(theme: ThemeId): string {
   if (theme === "dark") return "karanlik";
@@ -65,6 +73,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", resolveDomTheme(INITIAL_SNAPSHOT.settings.theme));
     void loadSnapshot();
+    void handleCheckUpdates();
   }, []);
 
   useEffect(() => {
@@ -74,6 +83,35 @@ export const App: React.FC = () => {
     }, 3000);
     return () => window.clearInterval(id);
   }, [tab]);
+
+  const [updateMap, setUpdateMap] = useState<Record<string, ReleaseCheckResult>>({});
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updatingHub, setUpdatingHub] = useState(false);
+
+  const handleCheckUpdates = async () => {
+    setCheckingUpdates(true);
+    try {
+      const list = await checkModuleUpdates();
+      const next: Record<string, ReleaseCheckResult> = {};
+      for (const item of list) {
+        next[item.id] = item;
+      }
+      setUpdateMap(next);
+    } catch {
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const handleSelfUpdateHub = async () => {
+    setUpdatingHub(true);
+    try {
+      await selfUpdateHub();
+    } catch (err) {
+      setStatusMessage({ type: "err", text: String(err) });
+      setUpdatingHub(false);
+    }
+  };
 
   useEffect(() => {
     if (!statusMessage) return;
@@ -96,6 +134,14 @@ export const App: React.FC = () => {
     try {
       const updated = await installModule(mod.id, mode);
       setSnapshot(updated);
+      setUpdateMap((prev) => {
+        const cur = prev[mod.id];
+        if (!cur) return prev;
+        return {
+          ...prev,
+          [mod.id]: { ...cur, currentVersion: cur.latestVersion, hasUpdate: false }
+        };
+      });
       const name = getModuleText(lang, mod).name;
       setStatusMessage({
         type: "ok",
@@ -164,7 +210,6 @@ export const App: React.FC = () => {
 
   const topNavItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: "modules", label: t(lang, "navModules"), icon: <LayoutGrid size={16} /> },
-    { id: "updates", label: t(lang, "navUpdates"), icon: <DownloadCloud size={16} /> },
     { id: "settings", label: t(lang, "navSettings"), icon: <Settings size={16} /> }
   ];
 
@@ -190,7 +235,7 @@ export const App: React.FC = () => {
         <nav className="hub-nav">
           {topNavItems.map((n, idx) => (
             <React.Fragment key={n.id}>
-              {idx === 2 && (
+              {idx === 1 && (
                 <div style={{ height: 1, background: "var(--border-subtle)", margin: "4px 6px" }} />
               )}
               <button
@@ -236,25 +281,17 @@ export const App: React.FC = () => {
               modules={snapshot.modules}
               busyId={busyId}
               defaultInstallMode={snapshot.settings.installMode}
+              updateMap={updateMap}
+              checkingUpdates={checkingUpdates}
+              updatingHub={updatingHub}
               onRefresh={() => void loadSnapshot()}
+              onCheckUpdates={() => void handleCheckUpdates()}
+              onSelfUpdateHub={() => void handleSelfUpdateHub()}
               onInstall={(m, mode) => void handleInstall(m, mode)}
               onUninstall={(m) => void handleUninstall(m)}
               onLaunch={(m) => void handleLaunch(m)}
               onStop={(m) => void handleStop(m)}
               onOpenFolder={(m) => void handleOpenFolder(m)}
-            />
-          )}
-
-          {tab === "updates" && (
-            <UpdatesPanel
-              lang={lang}
-              hubVersion={snapshot.hubVersion}
-              modules={snapshot.modules}
-              defaultInstallMode={snapshot.settings.installMode}
-              onInstallOrUpdate={(m, mode) => {
-                setTab("modules");
-                void handleInstall(m, mode);
-              }}
             />
           )}
 

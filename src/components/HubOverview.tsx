@@ -21,14 +21,19 @@ import {
 } from "lucide-react";
 import { openExternalUrl } from "../api/tauri";
 import { getModuleText, t } from "../i18n";
-import type { InstallMode, LanguageId, ModuleState } from "../types/hub";
+import type { InstallMode, LanguageId, ModuleState, ReleaseCheckResult } from "../types/hub";
 
 interface Props {
   lang: LanguageId;
   modules: ModuleState[];
   busyId: string | null;
   defaultInstallMode: InstallMode;
+  updateMap: Record<string, ReleaseCheckResult>;
+  checkingUpdates: boolean;
+  updatingHub: boolean;
   onRefresh: () => void;
+  onCheckUpdates: () => void;
+  onSelfUpdateHub: () => void;
   onInstall: (m: ModuleState, mode?: InstallMode) => void;
   onUninstall: (m: ModuleState) => void;
   onLaunch: (m: ModuleState) => void;
@@ -94,7 +99,13 @@ export const HubOverview: React.FC<Props> = ({
   lang,
   modules,
   busyId,
+  defaultInstallMode,
+  updateMap,
+  checkingUpdates,
+  updatingHub,
   onRefresh,
+  onCheckUpdates,
+  onSelfUpdateHub,
   onInstall,
   onUninstall,
   onLaunch,
@@ -103,6 +114,7 @@ export const HubOverview: React.FC<Props> = ({
 }) => {
   const [filter, setFilter] = useState<FilterId>("all");
   const [confirmUninstallId, setConfirmUninstallId] = useState<string | null>(null);
+  const hubUpdate = updateMap["tarus-hub"];
 
   const standalones = modules.filter((m) => m.kind === "standalone");
   const planned = modules.filter((m) => m.kind === "planned");
@@ -139,16 +151,70 @@ export const HubOverview: React.FC<Props> = ({
           ))}
         </div>
 
-        <button
-          type="button"
-          className="btn btn-sm"
-          title={t(lang, "refreshStatus")}
-          onClick={onRefresh}
-        >
-          <RefreshCw size={12} />
-          <span>{t(lang, "refreshStatus")}</span>
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={checkingUpdates}
+            onClick={onCheckUpdates}
+          >
+            <Download size={12} />
+            <span>{checkingUpdates ? t(lang, "checking") : t(lang, "checkUpdates")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            title={t(lang, "refreshStatus")}
+            onClick={onRefresh}
+          >
+            <RefreshCw size={12} />
+            <span>{t(lang, "refreshStatus")}</span>
+          </button>
+        </div>
       </div>
+
+      {hubUpdate?.hasUpdate && (
+        <div
+          className="card"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            flexWrap: "wrap",
+            borderColor: "var(--accent)"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontWeight: 600, fontSize: 13, color: "var(--text-strong)" }}>
+              {t(lang, "hubTitle")}
+            </span>
+            <span className="badge mono">{hubUpdate.currentVersion}</span>
+            <span className="badge badge-success">
+              {t(lang, "updateAvailable")}: {hubUpdate.latestVersion}
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={updatingHub}
+              onClick={onSelfUpdateHub}
+            >
+              <Download size={12} />
+              <span>{updatingHub ? t(lang, "updatingHub") : t(lang, "updateBtn")}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => void openExternalUrl(hubUpdate.releaseUrl)}
+            >
+              <ExternalLink size={12} />
+              <span>{t(lang, "releasesBtn")}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {visibleStandalones.length > 0 && (
         <section>
@@ -166,6 +232,9 @@ export const HubOverview: React.FC<Props> = ({
               const isBusy = busyId === m.id;
               const confirmingUninstall = confirmUninstallId === m.id;
               const copy = getModuleText(lang, m);
+              const upd = updateMap[m.id];
+              const hasUpdate = Boolean(upd?.hasUpdate || m.updateAvailable);
+              const latestVer = upd?.latestVersion ?? m.latestVersion;
               return (
                 <div
                   key={m.id}
@@ -195,6 +264,11 @@ export const HubOverview: React.FC<Props> = ({
                             {copy.name}
                           </span>
                           <span className="badge mono">{m.version}</span>
+                          {hasUpdate && latestVer && (
+                            <span className="badge badge-success">
+                              {t(lang, "updateAvailable")}: {latestVer}
+                            </span>
+                          )}
                           {m.installed ? (
                             <span className="badge badge-success">
                               <CheckCircle2 size={10} />
@@ -318,6 +392,18 @@ export const HubOverview: React.FC<Props> = ({
                       </div>
 
                       <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0, marginLeft: "auto" }}>
+                        {hasUpdate && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            style={{ padding: "0 8px", fontSize: 11.5, gap: 4 }}
+                            disabled={isBusy}
+                            onClick={() => onInstall(m, m.installKind === "portable" ? "portable" : defaultInstallMode)}
+                          >
+                            <Download size={12} />
+                            <span>{isBusy ? t(lang, "installing") : t(lang, "updateBtn")}</span>
+                          </button>
+                        )}
                         {m.running && (
                           <button
                             type="button"
