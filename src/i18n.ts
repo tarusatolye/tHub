@@ -252,6 +252,12 @@ const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
     controlsNote: "Archive formats, encryption, and compression profiles are managed in its own window.",
     platformSupportNote: "Standalone Tarus desktop app"
   },
+  tara: {
+    name: "tAra",
+    tagline: "Tarus fast file search desktop application",
+    controlsNote: "Indexing, shortcut, and search settings are managed in its own window.",
+    platformSupportNote: "Windows & macOS · Standalone Tarus app"
+  },
   "pdf-editor": {
     name: "tPDF",
     tagline: "Advanced PDF viewing and editing application for macOS and Windows",

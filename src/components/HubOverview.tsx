@@ -13,6 +13,7 @@ import logoTmonitor from "../assets/moduller/monitor-yoneticisi.png";
 import logoParla from "../assets/moduller/parla.png";
 import logoTses from "../assets/moduller/ses-yoneticisi.png";
 import logoSesle from "../assets/moduller/sesle.png";
+import logoTara from "../assets/moduller/tara.png";
 import logoTbatarya from "../assets/moduller/batarya-yoneticisi.png";
 
 /** Her modülün gerçek uygulama logosu. */
@@ -20,6 +21,7 @@ const MODULE_LOGOS: Record<string, string> = {
   "pdf-editor": logoTpdf,
   atolye: logoTkit,
   "sikistirma-yoneticisi": logoTrar,
+  tara: logoTara,
   "indirme-yoneticisi": logoTidm,
   "ekran-alintisi-araci": logoTshot,
   "monitor-yoneticisi": logoTmonitor,
@@ -33,14 +35,14 @@ const MODULE_LOGOS: Record<string, string> = {
 const GROUPS: Array<{ id: string; tr: string; en: string; ids: string[] }> = [
   {
     id: "files",
-    tr: "Dosya ve belge",
-    en: "Files and documents",
-    ids: ["pdf-editor", "atolye", "sikistirma-yoneticisi", "indirme-yoneticisi"]
+    tr: "Dosya ve Belge",
+    en: "Files and Documents",
+    ids: ["pdf-editor", "atolye", "sikistirma-yoneticisi", "indirme-yoneticisi", "tara"]
   },
   {
     id: "devices",
-    tr: "Ekran, ses ve cihaz",
-    en: "Display, sound and devices",
+    tr: "Ekran, Ses ve Cihaz",
+    en: "Display, Sound and Devices",
     ids: ["ekran-alintisi-araci", "monitor-yoneticisi", "parla", "ses-yoneticisi", "sesle", "batarya-yoneticisi"]
   }
 ];
@@ -48,7 +50,7 @@ const GROUPS: Array<{ id: string; tr: string; en: string; ids: string[] }> = [
 interface Props {
   lang: LanguageId;
   modules: ModuleState[];
-  busyId: string | null;
+  busyIds: string[];
   defaultInstallMode: InstallMode;
   updateMap: Record<string, ReleaseCheckResult>;
   checkingUpdates: boolean;
@@ -63,10 +65,19 @@ interface Props {
   onOpenFolder: (m: ModuleState) => void;
 }
 
+function semverGt(a: string, b: string): boolean {
+  const p = (v: string) => v.trim().replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+  const x = p(a), y = p(b);
+  for (let i = 0; i < 3; i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}
+
 export const HubOverview: React.FC<Props> = ({
   lang,
   modules,
-  busyId,
+  busyIds,
   defaultInstallMode,
   updateMap,
   checkingUpdates,
@@ -95,11 +106,12 @@ export const HubOverview: React.FC<Props> = ({
   })).filter((g) => g.items.length > 0);
 
   const card = (m: ModuleState) => {
-    const isBusy = busyId === m.id;
+    const isBusy = busyIds.includes(m.id);
     const copy = getModuleText(lang, m);
     const upd = updateMap[m.id];
-    const hasUpdate = Boolean(m.installed && (upd?.hasUpdate || m.updateAvailable));
     const latest = upd && !upd.error ? upd.latestVersion : m.latestVersion;
+    // Eski kayıtlı bayrak yerine kurulu sürümle GitHub'daki son sürüm doğrudan karşılaştırılır.
+    const hasUpdate = Boolean(m.installed && latest && semverGt(latest, m.version));
     // Kurulu modülde sürüm exe'den okunur; kurulu değilse yalnız GitHub'daki son sürüm gösterilir (gömülü sayı gösterilmez).
     const shownVersion = m.installed ? m.version : latest;
     const logo = MODULE_LOGOS[m.id];
@@ -220,7 +232,7 @@ export const HubOverview: React.FC<Props> = ({
           <h2 className="tarus-ayar-baslik">{t(lang, "navModules")}</h2>
           <div className="thub-araclar">
             <Dugme disabled={checkingUpdates} onClick={onCheckUpdates}>
-              {checkingUpdates ? t(lang, "checking") : lang === "en" ? "Check for updates" : "Güncellemeleri denetle"}
+              {checkingUpdates ? t(lang, "checking") : lang === "en" ? "Check for Updates" : "Güncellemeleri Denetle"}
             </Dugme>
             <Dugme simge={RefreshCw} onClick={onRefresh}>
               {lang === "en" ? "Refresh" : "Yenile"}

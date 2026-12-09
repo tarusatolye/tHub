@@ -69,7 +69,9 @@ function applyTheme(theme: ThemeId) {
 export const App: React.FC = () => {
   const [snapshot, setSnapshot] = useState<HubSnapshot>(INITIAL_SNAPSHOT);
   const [tab, setTab] = useState<string>(MODULES);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<string[]>([]);
+  const startBusy = (id: string) => setBusyIds((p) => (p.includes(id) ? p : [...p, id]));
+  const endBusy = (id: string) => setBusyIds((p) => p.filter((x) => x !== id));
   const [statusMessage, setStatusMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const loadSnapshot = async () => {
@@ -140,7 +142,7 @@ export const App: React.FC = () => {
   };
 
   const handleInstall = async (mod: ModuleState, mode?: InstallMode) => {
-    setBusyId(mod.id);
+    startBusy(mod.id);
     setStatusMessage(null);
     try {
       const updated = await installModule(mod.id, mode);
@@ -161,12 +163,12 @@ export const App: React.FC = () => {
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     } finally {
-      setBusyId(null);
+      endBusy(mod.id);
     }
   };
 
   const handleUninstall = async (mod: ModuleState) => {
-    setBusyId(mod.id);
+    startBusy(mod.id);
     setStatusMessage(null);
     try {
       const updated = await uninstallModule(mod.id);
@@ -176,12 +178,12 @@ export const App: React.FC = () => {
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     } finally {
-      setBusyId(null);
+      endBusy(mod.id);
     }
   };
 
   const handleLaunch = async (mod: ModuleState) => {
-    setBusyId(mod.id);
+    startBusy(mod.id);
     setStatusMessage(null);
     try {
       await launchModule(mod.id);
@@ -191,12 +193,12 @@ export const App: React.FC = () => {
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     } finally {
-      setBusyId(null);
+      endBusy(mod.id);
     }
   };
 
   const handleStop = async (mod: ModuleState) => {
-    setBusyId(mod.id);
+    startBusy(mod.id);
     setStatusMessage(null);
     try {
       const updated = await stopModule(mod.id);
@@ -206,7 +208,7 @@ export const App: React.FC = () => {
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     } finally {
-      setBusyId(null);
+      endBusy(mod.id);
     }
   };
 
@@ -237,7 +239,7 @@ export const App: React.FC = () => {
         <HubOverview
           lang={lang}
           modules={snapshot.modules}
-          busyId={busyId}
+          busyIds={busyIds}
           defaultInstallMode={set.installMode}
           updateMap={updateMap}
           checkingUpdates={checkingUpdates}

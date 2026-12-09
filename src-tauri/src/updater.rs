@@ -422,6 +422,46 @@ fn fetch_github_latest_release(repo: &str) -> Result<GithubReleaseDto, String> {
     }
 }
 
+/// Setup dosyasını çalıştırır (silent=false ise kurulum sihirbazı görünür). Makine geneli kurulumlar yönetici izni ister (hata 740);
+/// bu durumda izin penceresiyle yükseltilmiş olarak yeniden çalıştırılır ve bitmesi beklenir.
+fn run_setup(setup: &Path, dir: Option<&str>, silent: bool) -> Result<bool, String> {
+    let mut cmd = std::process::Command::new(setup);
+    if silent {
+        cmd.arg("/S");
+    }
+    #[cfg(target_os = "windows")]
+    if let (true, Some(d)) = (silent, dir) {
+        use std::os::windows::process::CommandExt;
+        cmd.raw_arg(format!("/D={}", d));
+    }
+    match cmd.status() {
+        Ok(st) => Ok(st.success()),
+        #[cfg(target_os = "windows")]
+        Err(e) if e.raw_os_error() == Some(740) => {
+            use std::os::windows::process::CommandExt;
+            let mut args = String::new();
+            if silent {
+                args.push_str(" -ArgumentList '/S'");
+                if let Some(d) = dir {
+                    args.push_str(&format!(",'/D={}'", d.replace('\'', "''")));
+                }
+            }
+            let script = format!(
+                "$p = Start-Process -FilePath '{}'{} -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
+                setup.to_string_lossy().replace('\'', "''"),
+                args
+            );
+            let st = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+                .creation_flags(0x0800_0000)
+                .status()
+                .map_err(|e| e.to_string())?;
+            Ok(st.success())
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 fn try_install_from_github(
     m: &ModuleState,
     dest_dir: &Path,
@@ -454,23 +494,15 @@ fn try_install_from_github(
         download_url_to_file(&asset.browser_download_url, &setup_path)?;
         // Zaten kurulu bir kopya varsa aynı klasöre, üzerine yazarak kurulur (ikinci kopya oluşmaz).
         // NSIS `/D=` en sonda ve tırnaksız verilmelidir.
-        let mut silent = std::process::Command::new(&setup_path);
-        silent.arg("/S");
-        #[cfg(target_os = "windows")]
-        if let Some(dir) = existing_dir {
-            use std::os::windows::process::CommandExt;
-            silent.raw_arg(format!("/D={}", dir.to_string_lossy()));
-        }
-        let status = silent
-            .status()
-            .map_err(|e| format!("Setup dosyası çalıştırılamadı: {}", e))?;
-        if !status.success() {
-            let status_ui = std::process::Command::new(&setup_path)
-                .status()
-                .map_err(|e| format!("Setup dosyası çalıştırılamadı: {}", e))?;
-            if !status_ui.success() {
-                return Err(format!("{} kurulum sihirbazı tamamlanamadı.", m.name));
-            }
+        let dir_arg = existing_dir.map(|d| d.to_string_lossy().to_string());
+        // Yeni kurulumda sihirbaz (dil, lisans sözleşmesi, klasör) gösterilir; güncellemede sessiz üzerine yazılır.
+        let ok = run_setup(&setup_path, dir_arg.as_deref(), dir_arg.is_some())
+            .map_err(|e| format!("{} kurulumu çalıştırılamadı: {}", m.name, e))?;
+        if !ok {
+            return Err(format!(
+                "{} kurulumu tamamlanamadı (yönetici izni verilmemiş ya da kurulum başarısız oldu).",
+                m.name
+            ));
         }
         return Ok(GithubInstallOutcome::RanSetupInstaller(
             setup_path.to_string_lossy().to_string(),
@@ -709,7 +741,7 @@ fn programs_folder_name(m: &ModuleState) -> String {
         "batarya-yoneticisi" => "Batarya Yöneticisi".to_string(),
         "monitor-yoneticisi" => "Monitör Yöneticisi".to_string(),
         "indirme-yoneticisi" => "Indirme Yoneticisi".to_string(),
-        "sikistirma-yoneticisi" => "Sikistirma Yoneticisi".to_string(),
+        "sikistirma-yoneticisi" => "tRar".to_string(),
         "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi".to_string(),
         "pdf-editor" => "PDF Editor".to_string(),
         "atolye" => "Atölye".to_string(),

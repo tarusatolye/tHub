@@ -41,3 +41,11 @@ button { font-family: inherit; }
 .thub-mesaj { position: fixed; right: var(--sp-4); bottom: calc(var(--sp-6) + var(--sp-3)); z-index: 60; max-width: 420px; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); background: var(--yuzey-kart); border: 1px solid var(--bdr-2); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38); }
 .thub-mesaj.is-hata { border-color: var(--danger); color: var(--danger); }
 .thub-mesaj.is-tamam { border-color: var(--success, var(--accent)); color: var(--success, var(--accent)); }
+
+/* İnce, sakin kaydırma çubuğu: düğme oklarıyla gelen varsayılan Windows çubuğu yerine. */
+* { scrollbar-width: thin; scrollbar-color: var(--bdr-2) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--bdr-2); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: content-box; }
