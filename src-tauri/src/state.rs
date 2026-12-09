@@ -231,7 +231,7 @@ pub fn default_modules() -> Vec<ModuleState> {
             controls_note: "İndirme kuyruğu, hız sınırları ve bağlantılar uygulamanın kendi ayarlarından yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.6".to_string(),
-            exe_name: "Indirme Yoneticisi.exe".to_string(),
+            exe_name: "tIDM.exe".to_string(),
             auto_start: false,
             installed: false,
             install_path: None,

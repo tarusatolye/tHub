@@ -740,7 +740,7 @@ fn programs_folder_name(m: &ModuleState) -> String {
         "ses-yoneticisi" => "Ses Yöneticisi".to_string(),
         "batarya-yoneticisi" => "Batarya Yöneticisi".to_string(),
         "monitor-yoneticisi" => "Monitör Yöneticisi".to_string(),
-        "indirme-yoneticisi" => "Indirme Yoneticisi".to_string(),
+        "indirme-yoneticisi" => "tIDM".to_string(),
         "sikistirma-yoneticisi" => "tRar".to_string(),
         "ekran-alintisi-araci" => "Ekran Alıntısı Yöneticisi".to_string(),
         "pdf-editor" => "PDF Editor".to_string(),
