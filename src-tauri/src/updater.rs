@@ -707,7 +707,41 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
         removed.push(managed_dir.to_string_lossy().to_string());
     }
 
+    // Modül "Windows ile başlat" açıkken kendi Run kaydını yazar; dosyalar silinince kayıt boşta kalırdı.
+    remove_startup_entries(&removed);
+
     Ok(removed.join("; "))
+}
+
+/// Kaldırılan klasörlerden birini gösteren başlangıç (Run) kayıtlarını ve onay kayıtlarını siler.
+fn remove_startup_entries(dirs: &[String]) {
+    #[cfg(target_os = "windows")]
+    {
+        let joined = dirs
+            .iter()
+            .filter(|d| !d.trim().is_empty())
+            .map(|d| format!("{}\\", d.trim_end_matches('\\')))
+            .collect::<Vec<_>>()
+            .join("|");
+        if joined.is_empty() {
+            return;
+        }
+        let script = "$dirs=$env:TH_DIRS -split '\\|' | Where-Object { $_ };\
+                      $run='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';\
+                      $ok='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run';\
+                      $props=(Get-ItemProperty $run -ErrorAction SilentlyContinue).PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' };\
+                      foreach($p in $props){ $v=[string]$p.Value;\
+                        foreach($d in $dirs){ if($v.IndexOf($d,[StringComparison]::OrdinalIgnoreCase) -ge 0){\
+                          Remove-ItemProperty -Path $run -Name $p.Name -ErrorAction SilentlyContinue;\
+                          Remove-ItemProperty -Path $ok -Name $p.Name -ErrorAction SilentlyContinue; break } } }";
+        let _ = run_hidden(
+            std::process::Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+                .env("TH_DIRS", joined),
+        );
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = dirs;
 }
 
 // ---------------------------------------------------------------------------
