@@ -1,20 +1,35 @@
 import React, { useEffect, useState } from "react";
-import { Info, LayoutGrid, Settings } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import {
   INITIAL_SNAPSHOT,
   checkModuleUpdates,
   getHubSnapshot,
   installModule,
   launchModule,
+  openExternalUrl,
   openModuleFolder,
   selfUpdateHub,
   stopModule,
   uninstallModule,
   updateHubSettings
 } from "./api/tauri";
-import { AboutPanel } from "./components/AboutPanel";
 import { HubOverview } from "./components/HubOverview";
-import { SettingsPanel } from "./components/SettingsPanel";
+import {
+  Anahtar,
+  AyarSatiri,
+  AyarlarSayfasi,
+  AyarBolumu,
+  Dugme,
+  GenelBolumu,
+  HakkindaSayfasi,
+  TemaBolumu,
+  UygulamaKabugu,
+  YanMenu,
+  YAN_AYARLAR,
+  YAN_HAKKINDA,
+  type AyarTemaId,
+  type YanOge
+} from "./components/ayarlar";
 import { getModuleText, t } from "./i18n";
 import type {
   HubSettings,
@@ -25,37 +40,35 @@ import type {
   ThemeId
 } from "./types/hub";
 
-type TabId = "modules" | "settings" | "about";
+const REPO = "https://github.com/tarusatolye/tHub";
+const MODULES = "modules";
+const THEME_CLASSES = ["karanlik", "modern", "sage", "ocean", "forest", "sunset", "violet", "sand"];
+const LEGACY_THEMES: Record<string, string> = { dark: "karanlik", light: "modern" };
 
-function resolveDomTheme(theme: ThemeId): string {
-  if (theme === "dark") return "karanlik";
-  if (theme === "light") return "modern";
+const UCUNCU_TARAF = [
+  { ad: "Tauri", lisans: "Apache-2.0 / MIT", url: "https://github.com/tauri-apps/tauri" },
+  { ad: "React", lisans: "MIT", url: "https://github.com/facebook/react" },
+  { ad: "lucide-react", lisans: "ISC", url: "https://github.com/lucide-icons/lucide" },
+  { ad: "Tailwind CSS", lisans: "MIT", url: "https://github.com/tailwindlabs/tailwindcss" }
+];
+
+function resolveTheme(theme: ThemeId): string {
   if (theme === "system") {
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
-      ? "modern"
-      : "karanlik";
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "modern" : "karanlik";
   }
-  return theme;
+  const id = LEGACY_THEMES[theme] ?? theme;
+  return THEME_CLASSES.includes(id) ? id : "karanlik";
 }
 
-function applyAccentOverride(hex?: string) {
-  const root = document.documentElement.style;
-  if (hex && /^#[0-9a-fA-F]{6}$/.test(hex)) {
-    root.setProperty("--accent", hex);
-    root.setProperty("--accent-hover", hex);
-    root.setProperty("--link-blue", hex);
-    root.setProperty("--accent-soft", `${hex}28`);
-  } else {
-    root.removeProperty("--accent");
-    root.removeProperty("--accent-hover");
-    root.removeProperty("--link-blue");
-    root.removeProperty("--accent-soft");
-  }
+function applyTheme(theme: ThemeId) {
+  const root = document.documentElement;
+  THEME_CLASSES.forEach((c) => root.classList.remove(`theme-${c}`));
+  root.classList.add(`theme-${resolveTheme(theme)}`);
 }
 
 export const App: React.FC = () => {
   const [snapshot, setSnapshot] = useState<HubSnapshot>(INITIAL_SNAPSHOT);
-  const [tab, setTab] = useState<TabId>("modules");
+  const [tab, setTab] = useState<string>(MODULES);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -63,21 +76,20 @@ export const App: React.FC = () => {
     try {
       const data = await getHubSnapshot();
       setSnapshot(data);
-      document.documentElement.setAttribute("data-theme", resolveDomTheme(data.settings.theme));
-      applyAccentOverride(data.settings.accentColorHex);
+      applyTheme(data.settings.theme);
     } catch (err) {
       setStatusMessage({ type: "err", text: String(err) });
     }
   };
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", resolveDomTheme(INITIAL_SNAPSHOT.settings.theme));
+    applyTheme(INITIAL_SNAPSHOT.settings.theme);
     void loadSnapshot();
     void handleCheckUpdates();
   }, []);
 
   useEffect(() => {
-    if (tab !== "modules") return;
+    if (tab !== MODULES) return;
     const id = window.setInterval(() => {
       void loadSnapshot();
     }, 3000);
@@ -122,8 +134,7 @@ export const App: React.FC = () => {
   const lang = snapshot.settings.language;
 
   const handleSettingsChange = async (next: HubSettings) => {
-    document.documentElement.setAttribute("data-theme", resolveDomTheme(next.theme));
-    applyAccentOverride(next.accentColorHex);
+    applyTheme(next.theme);
     const updated = await updateHubSettings(next);
     setSnapshot(updated);
   };
@@ -208,120 +219,114 @@ export const App: React.FC = () => {
     }
   };
 
-  const topNavItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
-    { id: "modules", label: t(lang, "navModules"), icon: <LayoutGrid size={16} /> },
-    { id: "settings", label: t(lang, "navSettings"), icon: <Settings size={16} /> }
-  ];
-
   const installedCount = snapshot.modules.filter((m) => m.installed).length;
+  const ogeler: YanOge[] = [{ id: MODULES, ad: t(lang, "navModules"), simge: LayoutGrid, sayac: installedCount }];
+  const set = snapshot.settings;
+  const hubUpdate = updateMap["tarus-hub"];
+  const simge = <img src="/logo.png" alt="" />;
 
   return (
-    <div className="hub-shell">
-      <aside className="hub-sidebar">
-        <div className="hub-brand">
-          <div className="hub-logo-badge">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2.4c-.35 0-.7.13-.98.38l-8 7.2A2.2 2.2 0 0 0 2.3 11.6v8.1A2.3 2.3 0 0 0 4.6 22h4.1a1.2 1.2 0 0 0 1.2-1.2v-5.3a2.1 2.1 0 0 1 4.2 0v5.3A1.2 1.2 0 0 0 15.3 22h4.1a2.3 2.3 0 0 0 2.3-2.3v-8.1c0-.61-.26-1.2-.72-1.62l-8-7.2A1.45 1.45 0 0 0 12 2.4Z" />
-            </svg>
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--text-strong)" }}>
-              {t(lang, "hubTitle")}
-            </div>
-            <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{snapshot.hubVersion}</div>
-          </div>
-        </div>
+    <UygulamaKabugu
+      uygulama="tHub"
+      simge={simge}
+      surum={snapshot.hubVersion}
+      onBaglanti={(u) => void openExternalUrl(u)}
+      yan={<YanMenu dil={lang} ogeler={ogeler} aktif={tab} onSec={setTab} />}
+    >
+      {tab === MODULES && (
+        <HubOverview
+          lang={lang}
+          modules={snapshot.modules}
+          busyId={busyId}
+          defaultInstallMode={set.installMode}
+          updateMap={updateMap}
+          checkingUpdates={checkingUpdates}
+          updatingHub={updatingHub}
+          onRefresh={() => void loadSnapshot()}
+          onCheckUpdates={() => void handleCheckUpdates()}
+          onSelfUpdateHub={() => void handleSelfUpdateHub()}
+          onInstall={(m, mode) => void handleInstall(m, mode)}
+          onUninstall={(m) => void handleUninstall(m)}
+          onLaunch={(m) => void handleLaunch(m)}
+          onStop={(m) => void handleStop(m)}
+          onOpenFolder={(m) => void handleOpenFolder(m)}
+        />
+      )}
 
-        <nav className="hub-nav">
-          {topNavItems.map((n, idx) => (
-            <React.Fragment key={n.id}>
-              {idx === 1 && (
-                <div style={{ height: 1, background: "var(--border-subtle)", margin: "4px 6px" }} />
-              )}
-              <button
-                type="button"
-                className={`nav-item ${tab === n.id ? "active" : ""}`}
-                onClick={() => setTab(n.id)}
-              >
-                <span className="nav-item-left">
-                  {n.icon}
-                  <span>{n.label}</span>
-                </span>
-                {n.id === "modules" && (
-                  <span className="badge badge-muted">{installedCount}</span>
-                )}
-              </button>
-            </React.Fragment>
-          ))}
-        </nav>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ height: 1, background: "var(--border-subtle)", margin: "0 6px" }} />
-          <button
-            type="button"
-            className={`nav-item ${tab === "about" ? "active" : ""}`}
-            onClick={() => setTab("about")}
-          >
-            <span className="nav-item-left">
-              <Info size={16} />
-              <span>{t(lang, "navAbout")}</span>
-            </span>
-          </button>
-          <div style={{ padding: "6px 10px 0", fontSize: 11, color: "var(--text-muted)", borderTop: "1px solid var(--border-subtle)" }}>
-            tarus.tr · {snapshot.platform}
-          </div>
-        </div>
-      </aside>
-
-      <main className="hub-main">
-        <div className="hub-content" style={{ paddingTop: 22 }}>
-          {tab === "modules" && (
-            <HubOverview
-              lang={lang}
-              modules={snapshot.modules}
-              busyId={busyId}
-              defaultInstallMode={snapshot.settings.installMode}
-              updateMap={updateMap}
-              checkingUpdates={checkingUpdates}
-              updatingHub={updatingHub}
-              onRefresh={() => void loadSnapshot()}
-              onCheckUpdates={() => void handleCheckUpdates()}
-              onSelfUpdateHub={() => void handleSelfUpdateHub()}
-              onInstall={(m, mode) => void handleInstall(m, mode)}
-              onUninstall={(m) => void handleUninstall(m)}
-              onLaunch={(m) => void handleLaunch(m)}
-              onStop={(m) => void handleStop(m)}
-              onOpenFolder={(m) => void handleOpenFolder(m)}
+      {tab === YAN_AYARLAR && (
+        <AyarlarSayfasi
+          dil={lang}
+          tema={
+            <TemaBolumu
+              dil={lang}
+              tema={LEGACY_THEMES[set.theme] ?? set.theme}
+              onDegis={(th: AyarTemaId) => void handleSettingsChange({ ...set, theme: th, accentColorHex: "" })}
             />
-          )}
+          }
+          genel={
+            <GenelBolumu
+              dil={lang}
+              onDil={(l) => void handleSettingsChange({ ...set, language: l })}
+              giristeBaslat={set.startAtLogin}
+              onGiristeBaslat={(v) => void handleSettingsChange({ ...set, startAtLogin: v })}
+              ek={
+                <>
+                  <AyarSatiri etiket={t(lang, "modulesDirLabel")} aciklama={t(lang, "modulesDirNote")}>
+                    <input
+                      className="tarus-input"
+                      aria-label={t(lang, "modulesDirLabel")}
+                      value={set.modulesDir}
+                      onChange={(e) => void handleSettingsChange({ ...set, modulesDir: e.target.value })}
+                    />
+                  </AyarSatiri>
+                </>
+              }
+            />
+          }
+        />
+      )}
 
-          {tab === "settings" && (
-            <SettingsPanel lang={lang} settings={snapshot.settings} onChange={(next) => void handleSettingsChange(next)} />
-          )}
-
-          {tab === "about" && <AboutPanel lang={lang} hubVersion={snapshot.hubVersion} />}
-        </div>
-      </main>
+      {tab === YAN_HAKKINDA && (
+        <HakkindaSayfasi
+          dil={lang}
+          uygulama="tHub"
+          simge={simge}
+          surum={snapshot.hubVersion}
+          aciklama={t(lang, "aboutTagline")}
+          depoUrl={REPO}
+          sozlesmeUrl={`${REPO}/blob/main/KULLANIM-SOZLESMESI.md`}
+          ucuncuTaraf={UCUNCU_TARAF}
+          onBaglanti={(u) => void openExternalUrl(u)}
+          guncelleme={
+            <AyarBolumu>
+              <AyarSatiri etiket={t(lang, "autoUpdateLabel")}>
+                <Anahtar
+                  acik={set.autoCheckUpdates}
+                  etiket={t(lang, "autoUpdateLabel")}
+                  onDegis={(v) => void handleSettingsChange({ ...set, autoCheckUpdates: v })}
+                />
+              </AyarSatiri>
+              <AyarSatiri
+                etiket={hubUpdate?.hasUpdate ? `${t(lang, "updateAvailable")}: ${hubUpdate.latestVersion}` : t(lang, "checkUpdates")}
+              >
+                {hubUpdate?.hasUpdate ? (
+                  <Dugme gorunum="birincil" disabled={updatingHub} onClick={() => void handleSelfUpdateHub()}>
+                    {updatingHub ? t(lang, "updatingHub") : t(lang, "updateBtn")}
+                  </Dugme>
+                ) : (
+                  <Dugme disabled={checkingUpdates} onClick={() => void handleCheckUpdates()}>
+                    {checkingUpdates ? t(lang, "checking") : t(lang, "checkUpdates")}
+                  </Dugme>
+                )}
+              </AyarSatiri>
+            </AyarBolumu>
+          }
+        />
+      )}
 
       {statusMessage && (
-        <div
-          className="card"
-          style={{
-            position: "fixed",
-            bottom: 18,
-            right: 20,
-            zIndex: 60,
-            maxWidth: 420,
-            padding: "9px 14px",
-            fontSize: 12,
-            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.38)",
-            borderColor: statusMessage.type === "err" ? "var(--danger)" : "var(--success)",
-            color: statusMessage.type === "err" ? "var(--danger)" : "var(--success)"
-          }}
-        >
-          {statusMessage.text}
-        </div>
+        <div className={`thub-mesaj ${statusMessage.type === "err" ? "is-hata" : "is-tamam"}`}>{statusMessage.text}</div>
       )}
-    </div>
+    </UygulamaKabugu>
   );
 };

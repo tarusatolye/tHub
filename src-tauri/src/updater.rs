@@ -136,12 +136,21 @@ pub fn detect_module_binary(settings: &HubSettings, m: &ModuleState) -> Option<(
     if m.kind == "planned" {
         return None;
     }
+    // Birden çok kopya varsa en yeni sürümlü olan seçilir (eşitlikte aday sırası); eski kopya kullanılmaz.
+    let mut best: Option<(PathBuf, bool, (u32, u32, u32))> = None;
     for (path, managed) in candidate_paths_for_module(settings, m) {
-        if path.is_file() {
-            return Some((path, managed));
+        if !path.is_file() {
+            continue;
+        }
+        let ver = read_exe_file_version(&path)
+            .map(|v| parse_semver_tuple(&v))
+            .unwrap_or((0, 0, 0));
+        match &best {
+            Some((_, _, bv)) if *bv >= ver => {}
+            _ => best = Some((path, managed, ver)),
         }
     }
-    None
+    best.map(|(p, managed, _)| (p, managed))
 }
 
 #[cfg(target_os = "windows")]
@@ -279,56 +288,6 @@ pub fn open_module_folder(settings: &HubSettings, m: &ModuleState) -> Result<Str
     Ok(path.to_string_lossy().to_string())
 }
 
-fn find_local_staged_source(m: &ModuleState) -> Option<PathBuf> {
-    if let Ok(exe) = std::env::current_exe() {
-        // 1. Next to tHub exe in bundled `modules/<id>/<exe_name>`
-        if let Some(dir) = exe.parent() {
-            let bundled = dir.join("modules").join(&m.id).join(&m.exe_name);
-            if bundled.is_file() {
-                return Some(bundled);
-            }
-        }
-    }
-
-    // 2. Local Tarus workspace sibling builds
-    if let Ok(profile) = std::env::var("USERPROFILE") {
-        let base = PathBuf::from(&profile).join(".gemini").join("antigravity").join("scratch");
-        if m.id == "parla" {
-            for candidate in [
-                base.join("Monitarus").join("dist").join("Parla.exe"),
-                base.join("Monitarus").join("build").join("Parla.exe"),
-                base.join("parla").join("dist").join("Parla.exe"),
-            ] {
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
-        if m.id == "sesle" {
-            for candidate in [
-                base.join("sesle").join("dist").join("Sesle.exe"),
-                base.join("sesle").join("native").join("dist").join("Sesle.exe"),
-                base.join("sesle").join("src-tauri").join("target").join("release").join("sesle.exe"),
-            ] {
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
-        for candidate in [
-            base.join(&m.id).join("src-tauri").join("target").join("release").join(&m.exe_name),
-            base.join(&m.id).join("dist").join(&m.exe_name),
-            base.join(&m.id).join(&m.exe_name),
-        ] {
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-    }
-
-    None
-}
-
 fn download_url_to_file(url: &str, dest: &Path) -> Result<(), String> {
     let resp = ureq::get(url)
         .set("User-Agent", "TarusHub/0.1.0")
@@ -395,7 +354,7 @@ fn pick_github_asset<'a>(
 fn fetch_github_latest_release_web(repo: &str) -> Result<GithubReleaseDto, String> {
     let latest_url = format!("https://github.com/{}/releases/latest", repo);
     let resp = ureq::get(&latest_url)
-        .set("User-Agent", "TarusHub/0.3.3")
+        .set("User-Agent", "TarusHub/0.3.4")
         .call()
         .map_err(|e| format!("{}", e))?;
 
@@ -409,7 +368,7 @@ fn fetch_github_latest_release_web(repo: &str) -> Result<GithubReleaseDto, Strin
 
     let assets_url = format!("https://github.com/{}/releases/expanded_assets/{}", repo, tag);
     let html = ureq::get(&assets_url)
-        .set("User-Agent", "TarusHub/0.3.3")
+        .set("User-Agent", "TarusHub/0.3.4")
         .call()
         .map_err(|e| format!("{}", e))?
         .into_string()
@@ -449,7 +408,7 @@ fn fetch_github_latest_release_web(repo: &str) -> Result<GithubReleaseDto, Strin
 fn fetch_github_latest_release(repo: &str) -> Result<GithubReleaseDto, String> {
     let api_url = format!("https://api.github.com/repos/{}/releases/latest", repo);
     match ureq::get(&api_url)
-        .set("User-Agent", "TarusHub/0.3.3")
+        .set("User-Agent", "TarusHub/0.3.4")
         .set("Accept", "application/vnd.github+json")
         .call()
     {
@@ -468,6 +427,7 @@ fn try_install_from_github(
     dest_dir: &Path,
     dest_exe: &Path,
     mode: &str,
+    existing_dir: Option<&Path>,
 ) -> Result<GithubInstallOutcome, String> {
     let repo = m
         .repo_slug
@@ -492,8 +452,16 @@ fn try_install_from_github(
     if is_setup {
         let setup_path = std::env::temp_dir().join(&asset.name);
         download_url_to_file(&asset.browser_download_url, &setup_path)?;
-        let status = std::process::Command::new(&setup_path)
-            .arg("/S")
+        // Zaten kurulu bir kopya varsa aynı klasöre, üzerine yazarak kurulur (ikinci kopya oluşmaz).
+        // NSIS `/D=` en sonda ve tırnaksız verilmelidir.
+        let mut silent = std::process::Command::new(&setup_path);
+        silent.arg("/S");
+        #[cfg(target_os = "windows")]
+        if let Some(dir) = existing_dir {
+            use std::os::windows::process::CommandExt;
+            silent.raw_arg(format!("/D={}", dir.to_string_lossy()));
+        }
+        let status = silent
             .status()
             .map_err(|e| format!("Setup dosyası çalıştırılamadı: {}", e))?;
         if !status.success() {
@@ -527,32 +495,18 @@ fn try_install_from_github(
     ))
 }
 
-fn install_into(m: &ModuleState, dest_dir: &Path, mode: &str) -> Result<GithubInstallOutcome, String> {
+fn install_into(
+    m: &ModuleState,
+    dest_dir: &Path,
+    mode: &str,
+    existing_dir: Option<&Path>,
+) -> Result<GithubInstallOutcome, String> {
     fs::create_dir_all(dest_dir).map_err(|e| format!("Modül klasörü oluşturulamadı: {}", e))?;
     let dest_exe = dest_dir.join(&m.exe_name);
     let dest_dir = dest_dir.to_path_buf();
 
-    // 1. Prefer GitHub Releases so installs and updates always pull latest published assets
-    match try_install_from_github(m, &dest_dir, &dest_exe, mode) {
-        Ok(outcome) => return Ok(outcome),
-        Err(remote_err) => {
-            // 2. Fallback to staged/local build if GitHub release is unavailable or offline
-            if let Some(src) = find_local_staged_source(m) {
-                fs::copy(&src, &dest_exe)
-                    .map_err(|e| format!("Modül dosyası kopyalanamadı: {}", e))?;
-                if let Some(src_dir) = src.parent() {
-                    let loader = src_dir.join("WebView2Loader.dll");
-                    if loader.is_file() {
-                        let _ = fs::copy(&loader, dest_dir.join("WebView2Loader.dll"));
-                    }
-                }
-                return Ok(GithubInstallOutcome::CopiedExe(
-                    dest_exe.to_string_lossy().to_string(),
-                ));
-            }
-            return Err(remote_err);
-        }
-    }
+    // Yalnız GitHub'daki son yayın kurulur. Ulaşılamazsa yerel/eski bir derleme sessizce kurulmaz; hata döner.
+    try_install_from_github(m, &dest_dir, &dest_exe, mode, existing_dir)
 }
 
 pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
@@ -968,7 +922,11 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
         #[cfg(target_os = "windows")]
         {
             let dir = installed_dir_for(m).ok_or_else(|| "LOCALAPPDATA bulunamadı.".to_string())?;
-            let outcome = install_into(m, &dir, "installed")?;
+            // Kurulu (taşınabilir olmayan) kopyanın klasörü: güncelleme oraya, üzerine yazar.
+            let existing_dir = detect_module_binary(settings, m)
+                .filter(|(_, managed)| !*managed)
+                .and_then(|(p, _)| p.parent().map(|d| d.to_path_buf()));
+            let outcome = install_into(m, &dir, "installed", existing_dir.as_deref())?;
             let result_path = match outcome {
                 GithubInstallOutcome::RanSetupInstaller(setup_file) => {
                     // Switching from portable: drop the old portable binaries so detection is unambiguous.
@@ -1022,7 +980,7 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
 
     // Portable
     let dest_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
-    let outcome = install_into(m, &dest_dir, "portable")?;
+    let outcome = install_into(m, &dest_dir, "portable", None)?;
     let exe = match outcome {
         GithubInstallOutcome::CopiedExe(p) => p,
         GithubInstallOutcome::RanSetupInstaller(p) => p,

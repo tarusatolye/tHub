@@ -253,9 +253,9 @@ const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
     platformSupportNote: "Standalone Tarus desktop app"
   },
   "pdf-editor": {
-    name: "PDF Editor",
+    name: "tPDF",
     tagline: "Advanced PDF viewing and editing application for macOS and Windows",
-    controlsNote: "PDF editing, signing, and page tools are managed inside PDF Editor's own window.",
+    controlsNote: "PDF editing, signing, and page tools are managed inside tPDF's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   atolye: {

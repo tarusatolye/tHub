@@ -40,7 +40,7 @@
 | **tShot** | Fast screenshot capture, cropping, and sharing tool for macOS and Windows | [`tarusatolye/tShot`](https://github.com/tarusatolye/tShot) |
 | **tIDM** | Multi-threaded desktop download manager | [`tarusatolye/tIDM`](https://github.com/tarusatolye/tIDM) |
 | **tRar** | Desktop archiving & compression utility | [`tarusatolye/tRar`](https://github.com/tarusatolye/tRar) |
-| **tPDF** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
+| **tPDF** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/tPDF`](https://github.com/tarusatolye/tPDF) |
 | **tKit** | Multi-purpose Tarus desktop toolbox for macOS and Windows | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
 
 ### ◢ Install

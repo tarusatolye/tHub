@@ -25,7 +25,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       controlsNote:
         "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.",
       kind: "standalone",
-      version: "0.2.0",
+      version: "0.2.1",
       exeName: "Parla.exe",
       autoStart: false,
       installed: false,
@@ -42,7 +42,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       controlsNote:
         "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.",
       kind: "standalone",
-      version: "0.2.0",
+      version: "0.2.1",
       exeName: "Sesle.exe",
       autoStart: false,
       installed: false,
@@ -59,7 +59,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       controlsNote:
         "Ses düzeyi, çıkış seçimi ve ses ayarları tSes uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",
-      version: "0.1.2",
+      version: "0.1.4",
       exeName: "ses-yoneticisi.exe",
       autoStart: false,
       installed: false,
@@ -76,7 +76,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       controlsNote:
         "Pil sağlığı, bağlı cihaz yüzdeleri ve güç seçenekleri tBatarya uygulamasından yönetilir.",
       kind: "standalone",
-      version: "0.1.2",
+      version: "0.1.4",
       exeName: "batarya-yoneticisi.exe",
       autoStart: false,
       installed: false,
@@ -93,7 +93,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       controlsNote:
         "Parlaklık, monitör profilleri ve ekran ayarları tMonitor penceresinden kontrol edilir.",
       kind: "standalone",
-      version: "0.1.2",
+      version: "0.1.4",
       exeName: "monitor-yoneticisi.exe",
       autoStart: false,
       installed: false,
@@ -110,7 +110,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       controlsNote:
         "Alan seçimi, kısayollar ve yakalama ayarları tShot penceresinden yönetilir.",
       kind: "standalone",
-      version: "0.1.3",
+      version: "0.1.4",
       exeName: "ekran-alintisi-yoneticisi.exe",
       autoStart: false,
       installed: false,
@@ -122,18 +122,18 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     },
     {
       id: "pdf-editor",
-      name: "PDF Editor",
+      name: "tPDF",
       tagline: "macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme uygulaması",
       controlsNote:
-        "PDF düzenleme, imzalama ve sayfa araçları PDF Editor uygulamasının kendi penceresinden yönetilir.",
+        "PDF düzenleme, imzalama ve sayfa araçları tPDF uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",
-      version: "2026.49.4",
+      version: "1.0.0",
       exeName: "open-pdf-studio.exe",
       autoStart: false,
       installed: false,
       managedByHub: false,
       running: false,
-      repoSlug: "tarusatolye/pdf-editor",
+      repoSlug: "tarusatolye/tPDF",
       supportedPlatforms: ["windows", "macos"],
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     },

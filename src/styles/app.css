@@ -1,0 +1,43 @@
+/* tHub — uygulamaya özgü stiller. Kabuk dosyaları (tarus*.css) birebir kopyadır; burada yalnız
+   tHub'a özgü yerleşim yazılır, değerler kabuk token'larından gelir. */
+
+:root { --uygulama-renk: #2563eb; }
+
+html, body, #root { margin: 0; height: 100%; }
+body { background-color: var(--bg); color: var(--text); font-size: var(--fs-md); -webkit-font-smoothing: antialiased; user-select: none; }
+* { box-sizing: border-box; }
+button { font-family: inherit; }
+
+.thub-genis { max-width: 1240px; width: 100%; }
+.thub-baslik-satiri { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.thub-baslik-satiri .tarus-ayar-baslik { margin: 0; }
+.thub-araclar { display: flex; align-items: center; gap: var(--sp-2); }
+.thub-grup-baslik { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+
+.thub-hub-guncelle {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap;
+  margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--yuzey-kart);
+  border: 1px solid var(--accent); border-radius: var(--r-md);
+}
+.thub-hub-ad { font-weight: 600; color: var(--text); }
+.thub-hub-not { font-size: var(--fs-sm); color: var(--muted); }
+
+.thub-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-3); }
+.thub-kart { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); background: var(--yuzey-kart); border: 1px solid var(--bdr-2); border-radius: var(--r-md); }
+.thub-kart-bas { display: flex; align-items: center; gap: var(--sp-3); }
+.thub-kart-logo { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 11px; color: var(--muted); }
+.thub-kart-logo img { width: 44px; height: 44px; border-radius: 11px; display: block; }
+.thub-kart-ad { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.thub-kart-baslik { display: flex; align-items: baseline; gap: var(--sp-2); font-weight: 600; color: var(--text); flex-wrap: wrap; }
+.thub-surum { font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+.thub-surum.is-yeni { color: var(--accent-lt); }
+.thub-kart-aciklama { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
+.thub-kart-alt { display: flex; align-items: center; gap: var(--sp-2); }
+.thub-kart-alt > .tarus-ayar-dugme:first-child { flex: 1; justify-content: center; }
+.thub-durum { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+.thub-durum i { width: 7px; height: 7px; border-radius: 50%; background: var(--bdr-2); }
+.thub-durum.is-acik i { background: var(--accent); }
+
+.thub-mesaj { position: fixed; right: var(--sp-4); bottom: calc(var(--sp-6) + var(--sp-3)); z-index: 60; max-width: 420px; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); background: var(--yuzey-kart); border: 1px solid var(--bdr-2); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38); }
+.thub-mesaj.is-hata { border-color: var(--danger); color: var(--danger); }
+.thub-mesaj.is-tamam { border-color: var(--success, var(--accent)); color: var(--success, var(--accent)); }

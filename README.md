@@ -40,7 +40,7 @@
 | **tShot** | macOS ve Windows için hızlı ekran görüntüsü alma ve kırpma aracı | [`tarusatolye/tShot`](https://github.com/tarusatolye/tShot) |
 | **tIDM** | Çok parçacıklı masaüstü indirme yöneticisi | [`tarusatolye/tIDM`](https://github.com/tarusatolye/tIDM) |
 | **tRar** | Masaüstü arşivleme ve sıkıştırma uygulaması | [`tarusatolye/tRar`](https://github.com/tarusatolye/tRar) |
-| **tPDF** | macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme | [`tarusatolye/pdf-editor`](https://github.com/tarusatolye/pdf-editor) |
+| **tPDF** | macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme | [`tarusatolye/tPDF`](https://github.com/tarusatolye/tPDF) |
 | **tKit** | macOS ve Windows için çok amaçlı Tarus araç kutusu | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
 
 ### ◢ Kurulum
