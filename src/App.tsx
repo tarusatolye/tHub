@@ -322,9 +322,24 @@ export const App: React.FC = () => {
                 )}
               </AyarSatiri>
               <AyarSatiri etiket={lang === "en" ? "Share tHub" : "tHub'ı Paylaş"}>
-                <Dugme onClick={() => void openExternalUrl(`${REPO}/releases`)}>
-                  {lang === "en" ? "GitHub Releases" : "GitHub Sürümleri"}
-                </Dugme>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Dugme
+                    gorunum="birincil"
+                    onClick={() => {
+                      const url = `${REPO}/releases`;
+                      void navigator.clipboard?.writeText(url).catch(() => {});
+                      setStatusMessage({
+                        type: "ok",
+                        text: lang === "en" ? "tHub release link copied to clipboard." : "tHub paylaşım bağlantısı panoya kopyalandı."
+                      });
+                    }}
+                  >
+                    {lang === "en" ? "Share" : "Paylaş"}
+                  </Dugme>
+                  <Dugme onClick={() => void openExternalUrl(`${REPO}/releases`)}>
+                    {lang === "en" ? "Open Release Page" : "Release Sayfasını Aç"}
+                  </Dugme>
+                </div>
               </AyarSatiri>
             </AyarBolumu>
           }

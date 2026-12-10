@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.schema.org/draft-07/schema#",
   "productName": "tHub",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "identifier": "tr.tarus.hub",
   "build": {
     "beforeDevCommand": "npm run dev",
