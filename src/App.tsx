@@ -321,6 +321,11 @@ export const App: React.FC = () => {
                   </Dugme>
                 )}
               </AyarSatiri>
+              <AyarSatiri etiket={lang === "en" ? "Share tHub" : "tHub'ı Paylaş"}>
+                <Dugme onClick={() => void openExternalUrl(`${REPO}/releases`)}>
+                  {lang === "en" ? "GitHub Releases" : "GitHub Sürümleri"}
+                </Dugme>
+              </AyarSatiri>
             </AyarBolumu>
           }
         />
