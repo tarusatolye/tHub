@@ -1158,16 +1158,9 @@ pub fn cleanup_old_hub_binary() {
 }
 
 pub fn self_update_hub() -> Result<String, String> {
-    let api_url = "https://api.github.com/repos/tarusatolye/tHub/releases/latest";
-    let resp = ureq::get(api_url)
-        .set("User-Agent", "TarusHub/0.2.0")
-        .set("Accept", "application/vnd.github+json")
-        .call()
+    // API sınırına (saatte 60 istek) takılırsa web sayfası yedeği devreye girer.
+    let release: GithubReleaseDto = fetch_github_latest_release("tarusatolye/tHub")
         .map_err(|e| format!("tHub sürümü GitHub'dan alınamadı ({}).", e))?;
-
-    let release: GithubReleaseDto = resp
-        .into_json()
-        .map_err(|e| format!("Sürüm bilgisi okunamadı: {}", e))?;
 
     let asset = release
         .assets
