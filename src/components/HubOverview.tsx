@@ -43,7 +43,7 @@ const GROUPS: Array<{ id: string; tr: string; en: string; ids: string[] }> = [
     id: "devices",
     tr: "Ekran, Ses ve Cihaz",
     en: "Display, Sound and Devices",
-    ids: ["ekran-alintisi-araci", "monitor-yoneticisi", "parla", "ses-yoneticisi", "sesle", "batarya-yoneticisi"]
+    ids: ["ekran-alintisi-araci", "monitor-yoneticisi", "parla", "batarya-yoneticisi", "ses-yoneticisi", "sesle"]
   }
 ];
 
