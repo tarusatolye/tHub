@@ -405,6 +405,16 @@ pub fn run() {
                 })
                 .build(app)?;
 
+            // Pencere gizli başlar; yalnız oturum açılışında (--minimized) tepside kalır, elle açılışta gösterilir.
+            if !std::env::args().any(|a| a == "--minimized") {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.show();
+                }
+            } else if initial.lock().unwrap().settings.start_at_login {
+                // Güncelleme/yeniden kurulum başlangıç kaydını silmiş olabilir; açılışta yeniden yaz.
+                updater::apply_windows_startup(true);
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

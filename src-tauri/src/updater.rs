@@ -476,6 +476,9 @@ fn try_install_from_github(
         .ok_or_else(|| format!("{} için indirme kaynağı tanımlı değil.", m.name))?;
 
     let release = fetch_github_latest_release(repo).map_err(|e| {
+        if e.contains("etiketi çözümlenemedi") {
+            return format!("{} için GitHub'da henüz yayınlanmış bir sürüm yok.", m.name);
+        }
         format!(
             "{} GitHub Releases üzerinden indirilemedi ({}).",
             m.name, e
@@ -1068,7 +1071,7 @@ pub fn apply_windows_startup(enabled: bool) {
             {
                 if enabled {
                     if let Ok(exe) = std::env::current_exe() {
-                        let cmd = format!("\"{}\"", exe.to_string_lossy());
+                        let cmd = format!("\"{}\" --minimized", exe.to_string_lossy());
                         let mut wide: Vec<u16> = cmd.encode_utf16().collect();
                         wide.push(0);
                         let bytes = std::slice::from_raw_parts(
