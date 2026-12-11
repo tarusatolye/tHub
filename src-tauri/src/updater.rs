@@ -498,8 +498,9 @@ fn try_install_from_github(
         // Zaten kurulu bir kopya varsa aynı klasöre, üzerine yazarak kurulur (ikinci kopya oluşmaz).
         // NSIS `/D=` en sonda ve tırnaksız verilmelidir.
         let dir_arg = existing_dir.map(|d| d.to_string_lossy().to_string());
-        // Yeni kurulumda sihirbaz (dil, lisans sözleşmesi, klasör) gösterilir; güncellemede sessiz üzerine yazılır.
-        let ok = run_setup(&setup_path, dir_arg.as_deref(), dir_arg.is_some())
+        // Kur düğmesine basmak kullanım sözleşmesinin kabulüdür: kurulum her zaman sessiz (arka planda, sihirbazsız) çalışır.
+        // Kurulu kopya varsa aynı klasöre, yoksa kurulum paketinin varsayılan klasörüne kurulur.
+        let ok = run_setup(&setup_path, dir_arg.as_deref(), true)
             .map_err(|e| format!("{} kurulumu çalıştırılamadı: {}", m.name, e))?;
         if !ok {
             return Err(format!(
