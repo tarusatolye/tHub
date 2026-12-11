@@ -200,89 +200,89 @@ interface LocalizedModuleCopy {
 const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
   parla: {
     name: "Parla",
-    tagline: "Standalone display brightness, contrast, color temperature, and hotkey app",
+    tagline: "Display brightness, contrast, and color temperature",
     controlsNote:
       "Brightness, contrast, presets, and hotkeys are controlled from Parla's own window and settings.",
     platformSupportNote: "Windows: WMI + DDC/CI + Gamma · Standalone app"
   },
   sesle: {
     name: "Sesle",
-    tagline: "Standalone audio mixer, output switcher, and 10-band equalizer app",
+    tagline: "Audio mixer and equalizer",
     controlsNote:
       "Master volume, per-app mixer, and equalizer presets are managed inside Sesle's own window.",
     platformSupportNote: "Windows: WASAPI + APO EQ · Standalone app package"
   },
   "ses-yoneticisi": {
     name: "tSes",
-    tagline: "Audio level, output device, and sound manager for macOS and Windows",
+    tagline: "Volume and output device",
     controlsNote:
       "Audio levels, output device selection, and sound settings are managed inside tSes's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "batarya-yoneticisi": {
     name: "tBatarya",
-    tagline: "Battery status, Bluetooth devices, and power manager for macOS and Windows",
+    tagline: "Battery status and Bluetooth devices",
     controlsNote:
       "Battery health, connected device percentages, and power options are managed inside tBatarya.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "monitor-yoneticisi": {
     name: "tMonitor",
-    tagline: "Display brightness, input, and multi-monitor manager for macOS and Windows",
+    tagline: "Brightness, input, and multi-monitor",
     controlsNote:
       "Brightness, monitor profiles, and display settings are controlled from tMonitor's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "ekran-alintisi-araci": {
     name: "tShot",
-    tagline: "Fast screenshot capture, cropping, and sharing tool for macOS and Windows",
+    tagline: "Screenshots, cropping, and sharing",
     controlsNote:
       "Region selection, shortcuts, and capture options are managed from tShot's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "indirme-yoneticisi": {
     name: "tIDM",
-    tagline: "Tarus multi-threaded desktop download manager application",
+    tagline: "Multi-threaded download manager",
     controlsNote: "Download queues, speed limits, and connections are managed inside its own settings.",
     platformSupportNote: "Standalone Tarus desktop app"
   },
   "sikistirma-yoneticisi": {
     name: "tRar",
-    tagline: "Tarus file archiving and compression desktop application",
+    tagline: "Archiving and compression",
     controlsNote: "Archive formats, encryption, and compression profiles are managed in its own window.",
     platformSupportNote: "Standalone Tarus desktop app"
   },
   tara: {
     name: "tAra",
-    tagline: "Tarus fast file search desktop application",
+    tagline: "Fast file search",
     controlsNote: "Indexing, shortcut, and search settings are managed in its own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   "pdf-editor": {
     name: "tPDF",
-    tagline: "Advanced PDF viewing and editing application for macOS and Windows",
+    tagline: "PDF viewing and editing",
     controlsNote: "PDF editing, signing, and page tools are managed inside tPDF's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   atolye: {
     name: "tKit",
-    tagline: "Multi-purpose Tarus desktop toolbox for macOS and Windows",
+    tagline: "Multi-purpose toolbox",
     controlsNote: "Conversion, productivity, and developer tools are managed inside tKit's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
   screenshot: {
     name: "Screen Capture",
-    tagline: "Quick region capture, cropping, and clipboard tool",
+    tagline: "Region capture, cropping, and clipboard",
     controlsNote: "In development as a standalone module app."
   },
   "bt-battery": {
     name: "Bluetooth Battery",
-    tagline: "Displays headset, mouse, and keyboard battery levels in the tray",
+    tagline: "Headset, mouse, and keyboard battery levels",
     controlsNote: "In development as a standalone module app."
   },
   "resource-bar": {
     name: "System Monitor",
-    tagline: "Compact CPU, RAM, and network usage monitor bar",
+    tagline: "CPU, RAM, and network usage",
     controlsNote: "In development as a standalone module app."
   }
 };

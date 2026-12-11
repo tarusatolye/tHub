@@ -1,7 +1,7 @@
 {
   "name": "tarus-hub",
   "private": true,
-  "version": "0.3.10",
+  "version": "0.3.11",
   "description": "tHub — Tarus masaüstü araçları için çapraz platform kontrol merkezi",
   "author": "tarusatolye <yazilim@tarus.tr>",
   "type": "module",

@@ -405,6 +405,18 @@ pub fn run() {
                 })
                 .build(app)?;
 
+            // Varsayılan boy 960 mantıksal piksel; küçük ekranda çalışma alanının %96'sına iner (gereksiz kaydırma çubuğu çıkmasın).
+            if let Some(w) = app.get_webview_window("main") {
+                if let Ok(Some(m)) = w.current_monitor() {
+                    let sf = m.scale_factor();
+                    let wa = m.work_area();
+                    let max_w = wa.size.width as f64 / sf * 0.96;
+                    let max_h = wa.size.height as f64 / sf * 0.96;
+                    let _ = w.set_size(tauri::LogicalSize::new(1360f64.min(max_w).max(1020f64.min(max_w)), 960f64.min(max_h).max(620f64.min(max_h))));
+                    let _ = w.center();
+                }
+            }
+
             // Pencere gizli başlar; yalnız oturum açılışında (--minimized) tepside kalır, elle açılışta gösterilir.
             if !std::env::args().any(|a| a == "--minimized") {
                 if let Some(w) = app.get_webview_window("main") {

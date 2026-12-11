@@ -21,7 +21,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "parla",
       name: "Parla",
-      tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması",
+      tagline: "Ekran parlaklığı, kontrast ve renk sıcaklığı",
       controlsNote:
         "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.",
       kind: "standalone",
@@ -38,7 +38,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "sesle",
       name: "Sesle",
-      tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması",
+      tagline: "Ses mikseri ve ekolayzır",
       controlsNote:
         "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.",
       kind: "standalone",
@@ -55,7 +55,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "ses-yoneticisi",
       name: "tSes",
-      tagline: "macOS ve Windows için ses düzeyi, çıkış cihazı ve ses yönetimi uygulaması",
+      tagline: "Ses düzeyi ve çıkış cihazı",
       controlsNote:
         "Ses düzeyi, çıkış seçimi ve ses ayarları tSes uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",
@@ -72,7 +72,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "batarya-yoneticisi",
       name: "tBatarya",
-      tagline: "macOS ve Windows için pil durumu, Bluetooth cihazlar ve güç yönetimi uygulaması",
+      tagline: "Pil durumu ve Bluetooth cihazlar",
       controlsNote:
         "Pil sağlığı, bağlı cihaz yüzdeleri ve güç seçenekleri tBatarya uygulamasından yönetilir.",
       kind: "standalone",
@@ -89,7 +89,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "monitor-yoneticisi",
       name: "tMonitor",
-      tagline: "macOS ve Windows için ekran parlaklığı, giriş ve çoklu monitör yönetimi",
+      tagline: "Parlaklık, giriş ve çoklu monitör",
       controlsNote:
         "Parlaklık, monitör profilleri ve ekran ayarları tMonitor penceresinden kontrol edilir.",
       kind: "standalone",
@@ -106,7 +106,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "ekran-alintisi-araci",
       name: "tShot",
-      tagline: "macOS ve Windows için hızlı ekran görüntüsü alma, kırpma ve paylaşım aracı",
+      tagline: "Ekran görüntüsü, kırpma ve paylaşım",
       controlsNote:
         "Alan seçimi, kısayollar ve yakalama ayarları tShot penceresinden yönetilir.",
       kind: "standalone",
@@ -123,7 +123,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "pdf-editor",
       name: "tPDF",
-      tagline: "macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme uygulaması",
+      tagline: "PDF görüntüleme ve düzenleme",
       controlsNote:
         "PDF düzenleme, imzalama ve sayfa araçları tPDF uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",
@@ -140,7 +140,7 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
     {
       id: "atolye",
       name: "tKit",
-      tagline: "macOS ve Windows için çok amaçlı Tarus araç kutusu uygulaması",
+      tagline: "Çok amaçlı araç kutusu",
       controlsNote:
         "Dönüştürme, üretkenlik ve geliştirici araçları tKit uygulamasının kendi penceresinden yönetilir.",
       kind: "standalone",

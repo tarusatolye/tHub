@@ -107,7 +107,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "parla".to_string(),
             name: "Parla".to_string(),
-            tagline: "Bağımsız ekran parlaklık, kontrast, renk sıcaklığı ve kısayol uygulaması".to_string(),
+            tagline: "Ekran parlaklığı, kontrast ve renk sıcaklığı".to_string(),
             controls_note: "Parlaklık, kontrast, modlar ve kısayollar Parla uygulamasının kendi penceresinden ve ayarlarından kontrol edilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.2.1".to_string(),
@@ -127,7 +127,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "batarya-yoneticisi".to_string(),
             name: "tBatarya".to_string(),
-            tagline: "macOS ve Windows için pil durumu, Bluetooth cihazlar ve güç yönetimi uygulaması".to_string(),
+            tagline: "Pil durumu ve Bluetooth cihazlar".to_string(),
             controls_note: "Pil sağlığı, bağlı cihaz yüzdeleri ve güç seçenekleri tBatarya uygulamasından yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.4".to_string(),
@@ -147,7 +147,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "ses-yoneticisi".to_string(),
             name: "tSes".to_string(),
-            tagline: "macOS ve Windows için ses düzeyi, çıkış cihazı ve ses yönetimi uygulaması".to_string(),
+            tagline: "Ses düzeyi ve çıkış cihazı".to_string(),
             controls_note: "Ses düzeyi, çıkış seçimi ve ses ayarları tSes uygulamasının kendi penceresinden yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.4".to_string(),
@@ -167,7 +167,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "sesle".to_string(),
             name: "Sesle".to_string(),
-            tagline: "Bağımsız ses mikseri, çıkış seçimi ve 10-bant ekolayzır uygulaması".to_string(),
+            tagline: "Ses mikseri ve ekolayzır".to_string(),
             controls_note: "Ana ses, uygulama mikseri ve ekolayzır ayarları Sesle uygulamasının kendi arayüzünden kontrol edilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.2.1".to_string(),
@@ -187,7 +187,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "monitor-yoneticisi".to_string(),
             name: "tMonitor".to_string(),
-            tagline: "macOS ve Windows için ekran parlaklığı, giriş ve çoklu monitör yönetimi".to_string(),
+            tagline: "Parlaklık, giriş ve çoklu monitör".to_string(),
             controls_note: "Parlaklık, monitör profilleri ve ekran ayarları tMonitor penceresinden kontrol edilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.4".to_string(),
@@ -207,7 +207,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "ekran-alintisi-araci".to_string(),
             name: "tShot".to_string(),
-            tagline: "macOS ve Windows için hızlı ekran görüntüsü alma, kırpma ve paylaşım aracı".to_string(),
+            tagline: "Ekran görüntüsü, kırpma ve paylaşım".to_string(),
             controls_note: "Alan seçimi, kısayollar ve yakalama ayarları tShot penceresinden yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.4".to_string(),
@@ -227,7 +227,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "indirme-yoneticisi".to_string(),
             name: "tIDM".to_string(),
-            tagline: "Tarus çok parçacıklı indirme yöneticisi masaüstü uygulaması".to_string(),
+            tagline: "Çok parçacıklı indirme yöneticisi".to_string(),
             controls_note: "İndirme kuyruğu, hız sınırları ve bağlantılar uygulamanın kendi ayarlarından yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.6".to_string(),
@@ -247,7 +247,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "sikistirma-yoneticisi".to_string(),
             name: "tRar".to_string(),
-            tagline: "Tarus arşivleme ve sıkıştırma masaüstü uygulaması".to_string(),
+            tagline: "Arşivleme ve sıkıştırma".to_string(),
             controls_note: "Arşiv formatı, şifreleme ve sıkıştırma profilleri uygulamanın kendi penceresinden ayarlanır.".to_string(),
             kind: "standalone".to_string(),
             version: "0.0.7".to_string(),
@@ -267,7 +267,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "tara".to_string(),
             name: "tAra".to_string(),
-            tagline: "Tarus hızlı dosya arama masaüstü uygulaması".to_string(),
+            tagline: "Hızlı dosya arama".to_string(),
             controls_note: "Dizinleme, kısayol ve arama ayarları uygulamanın kendi penceresinden yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.1.0".to_string(),
@@ -287,7 +287,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "pdf-editor".to_string(),
             name: "tPDF".to_string(),
-            tagline: "macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme uygulaması".to_string(),
+            tagline: "PDF görüntüleme ve düzenleme".to_string(),
             controls_note: "PDF düzenleme, imzalama ve sayfa araçları tPDF uygulamasının kendi penceresinden yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "1.0.0".to_string(),
@@ -307,7 +307,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "atolye".to_string(),
             name: "tKit".to_string(),
-            tagline: "macOS ve Windows için çok amaçlı Tarus araç kutusu uygulaması".to_string(),
+            tagline: "Çok amaçlı araç kutusu".to_string(),
             controls_note: "Dönüştürme, üretkenlik ve geliştirici araçları tKit uygulamasının kendi penceresinden yönetilir.".to_string(),
             kind: "standalone".to_string(),
             version: "0.0.4".to_string(),
@@ -327,7 +327,7 @@ pub fn default_modules() -> Vec<ModuleState> {
         ModuleState {
             id: "resource-bar".to_string(),
             name: "Sistem Kaynakları".to_string(),
-            tagline: "CPU, RAM ve ağ yükünü bağımsız kompakt barda gösterir".to_string(),
+            tagline: "CPU, RAM ve ağ kullanımı".to_string(),
             controls_note: "Ayrı modül uygulaması olarak hazırlanıyor.".to_string(),
             kind: "planned".to_string(),
             version: "0.0.1".to_string(),
