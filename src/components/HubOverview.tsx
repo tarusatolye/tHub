@@ -231,11 +231,15 @@ export const HubOverview: React.FC<Props> = ({
         <div className="thub-baslik-satiri">
           <h2 className="tarus-ayar-baslik">{t(lang, "navModules")}</h2>
           <div className="thub-araclar">
-            <Dugme disabled={checkingUpdates} onClick={onCheckUpdates}>
-              {checkingUpdates ? t(lang, "checking") : lang === "en" ? "Check for Updates" : "Güncellemeleri Denetle"}
-            </Dugme>
-            <Dugme simge={RefreshCw} onClick={onRefresh}>
-              {lang === "en" ? "Refresh" : "Yenile"}
+            <Dugme
+              simge={RefreshCw}
+              disabled={checkingUpdates}
+              onClick={() => {
+                onRefresh();
+                onCheckUpdates();
+              }}
+            >
+              {checkingUpdates ? t(lang, "checking") : lang === "en" ? "Refresh" : "Yenile"}
             </Dugme>
           </div>
         </div>
