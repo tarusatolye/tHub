@@ -31,7 +31,14 @@
     "active": true,
     "targets": "all",
     "icon": [
+      "icons/icon.icns",
+      "icons/icon.png",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "Developer ID Application: EMRE YILDIRIM (UQYJQL787C)",
+      "hardenedRuntime": true
+    }
   }
 }

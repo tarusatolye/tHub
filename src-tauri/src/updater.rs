@@ -75,13 +75,23 @@ fn running_process_names() -> HashSet<String> {
             }
         }
     }
+    #[cfg(target_os = "macos")]
+    {
+        set.extend(mac::running_executables());
+    }
     set
 }
 
 fn candidate_paths_for_module(settings: &HubSettings, m: &ModuleState) -> Vec<(PathBuf, bool)> {
     let mut out: Vec<(PathBuf, bool)> = Vec::new();
-    let managed = PathBuf::from(&settings.modules_dir).join(&m.id).join(&m.exe_name);
+    let bin_name = module_binary_name(m);
+    let managed = PathBuf::from(&settings.modules_dir).join(&m.id).join(&bin_name);
     out.push((managed, true));
+
+    #[cfg(target_os = "macos")]
+    for dir in mac::applications_dirs() {
+        out.push((dir.join(&bin_name), false));
+    }
 
     #[cfg(target_os = "windows")]
     {
@@ -125,11 +135,49 @@ fn candidate_paths_for_module(settings: &HubSettings, m: &ModuleState) -> Vec<(P
     // Sibling / local development staged bundles if present
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            out.push((dir.join("modules").join(&m.id).join(&m.exe_name), true));
+            out.push((dir.join("modules").join(&m.id).join(&bin_name), true));
         }
     }
 
     out
+}
+
+/// Modülün diskteki adı: Windows'ta exe, macOS'ta `<Ad>.app` paketi.
+fn module_binary_name(m: &ModuleState) -> String {
+    #[cfg(target_os = "macos")]
+    {
+        mac::app_bundle_name(m)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        m.exe_name.clone()
+    }
+}
+
+fn module_path_exists(path: &Path) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        path.is_dir()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        path.is_file()
+    }
+}
+
+fn is_module_running_in(running: &HashSet<String>, m: &ModuleState) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        mac::is_running_in(running, m)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        running.contains(&m.exe_name.to_lowercase())
+    }
+}
+
+fn is_module_running(m: &ModuleState) -> bool {
+    is_module_running_in(&running_process_names(), m)
 }
 
 pub fn detect_module_binary(settings: &HubSettings, m: &ModuleState) -> Option<(PathBuf, bool)> {
@@ -139,7 +187,7 @@ pub fn detect_module_binary(settings: &HubSettings, m: &ModuleState) -> Option<(
     // Birden çok kopya varsa en yeni sürümlü olan seçilir (eşitlikte aday sırası); eski kopya kullanılmaz.
     let mut best: Option<(PathBuf, bool, (u32, u32, u32))> = None;
     for (path, managed) in candidate_paths_for_module(settings, m) {
-        if !path.is_file() {
+        if !module_path_exists(&path) {
             continue;
         }
         let ver = read_exe_file_version(&path)
@@ -204,7 +252,12 @@ fn read_exe_file_version(path: &Path) -> Option<String> {
     Some(format!("{}.{}.{}", major, minor, build))
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+fn read_exe_file_version(path: &Path) -> Option<String> {
+    mac::read_bundle_version(path)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn read_exe_file_version(_path: &Path) -> Option<String> {
     None
 }
@@ -226,6 +279,9 @@ pub fn refresh_module_runtime_status(settings: &HubSettings, modules: &mut [Modu
             if let Some(ver) = read_exe_file_version(&path) {
                 m.version = ver;
             }
+            #[cfg(target_os = "macos")]
+            let hub_installed = !managed && mac::is_in_applications(&path);
+            #[cfg(not(target_os = "macos"))]
             let hub_installed = !managed && is_hub_installed_kind(m, &path);
             m.managed_by_hub = managed || hub_installed;
             m.install_kind = if hub_installed {
@@ -241,7 +297,7 @@ pub fn refresh_module_runtime_status(settings: &HubSettings, modules: &mut [Modu
             m.managed_by_hub = false;
             m.install_kind = None;
         }
-        m.running = running.contains(&m.exe_name.to_lowercase());
+        m.running = is_module_running_in(&running, m);
     }
 }
 
@@ -249,6 +305,13 @@ pub fn launch_module(settings: &HubSettings, m: &ModuleState) -> Result<String, 
     let (path, _) = detect_module_binary(settings, m)
         .ok_or_else(|| format!("{} kurulu bulunamadı. Önce modülü kurun.", m.name))?;
 
+    #[cfg(target_os = "macos")]
+    {
+        mac::launch(&path).map_err(|e| format!("{} başlatılamadı: {}", m.name, e))?;
+        return Ok(path.to_string_lossy().to_string());
+    }
+
+    #[allow(unreachable_code)]
     std::process::Command::new(&path)
         .spawn()
         .map_err(|e| format!("{} başlatılamadı: {}", m.name, e))?;
@@ -599,7 +662,13 @@ pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
         }
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        let _ = &target_lower;
+        stopped += mac::stop(m);
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         if let Ok(status) = std::process::Command::new("pkill")
             .args(["-f", &target_lower])
@@ -615,6 +684,12 @@ pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
 }
 
 pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        return mac::uninstall(settings, m);
+    }
+
+    #[allow(unreachable_code)]
     let managed_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
     let installed_dir = installed_dir_for(m);
     let has_installed = installed_dir
@@ -758,6 +833,7 @@ fn installed_dir_for(m: &ModuleState) -> Option<PathBuf> {
     Some(PathBuf::from(local).join("Programs").join(programs_folder_name(m)))
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn is_hub_installed_kind(m: &ModuleState, path: &Path) -> bool {
     if let Some(dir) = installed_dir_for(m) {
         if path.starts_with(&dir) && uninstall_key_exists(&m.id) {
@@ -772,6 +848,7 @@ fn is_hub_installed_kind(m: &ModuleState, path: &Path) -> bool {
     false
 }
 
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn uninstall_subkey(id: &str) -> String {
     format!(
         "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Tarus-{}",
@@ -937,6 +1014,7 @@ fn register_uninstall_entry(m: &ModuleState, install_dir: &Path) -> Result<(), S
 }
 
 /// Remove only the binaries of the other install kind (keeps user data folders).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn remove_binaries_only(dir: &Path, m: &ModuleState) {
     let _ = fs::remove_file(dir.join(&m.exe_name));
     let _ = fs::remove_file(dir.join("WebView2Loader.dll"));
@@ -948,12 +1026,18 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
         return Err(format!("{} henüz planlanan bir modüldür.", m.name));
     }
 
-    let was_running = running_process_names().contains(&m.exe_name.to_lowercase());
+    let was_running = is_module_running(m);
     if was_running {
         let _ = stop_module(m);
         std::thread::sleep(std::time::Duration::from_millis(400));
     }
 
+    #[cfg(target_os = "macos")]
+    {
+        return mac::install(settings, m, mode, was_running);
+    }
+
+    #[allow(unreachable_code)]
     if mode == "installed" {
         #[cfg(target_os = "windows")]
         {
@@ -1008,9 +1092,9 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
             }
             return Ok(result_path);
         }
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         {
-            return Err("Kurulu mod yalnızca Windows'ta desteklenir; Portable kullanın.".to_string());
+            return Err("Kurulu mod yalnızca Windows ve macOS'ta desteklenir; Portable kullanın.".to_string());
         }
     }
 
@@ -1159,6 +1243,12 @@ pub fn cleanup_old_hub_binary() {
 }
 
 pub fn self_update_hub() -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        return mac::self_update();
+    }
+
+    #[allow(unreachable_code)]
     // API sınırına (saatte 60 istek) takılırsa web sayfası yedeği devreye girer.
     let release: GithubReleaseDto = fetch_github_latest_release("tarusatolye/tHub")
         .map_err(|e| format!("tHub sürümü GitHub'dan alınamadı ({}).", e))?;
@@ -1199,4 +1289,377 @@ pub fn self_update_hub() -> Result<String, String> {
 
     let _ = std::process::Command::new(&current_exe).spawn();
     Ok(release.tag_name.unwrap_or_else(|| "0.2.0".to_string()))
+}
+
+// ---------------------------------------------------------------------------
+// macOS: modüller `.app` paketidir. Kurulu mod /Applications (yazılamazsa
+// ~/Applications), taşınabilir mod <modules_dir>/<id>/ altına kurar. Kaynak,
+// GitHub sürümündeki macOS zip'i (yoksa dmg); paket Developer ID imzası ve
+// ekip kimliği doğrulanmadan yerleştirilmez.
+// ---------------------------------------------------------------------------
+#[cfg(target_os = "macos")]
+mod mac {
+    use super::*;
+
+    /// tarusatolye Developer ID ekip kimliği; başka imzalı paket kurulmaz.
+    const TEAM_ID: &str = "UQYJQL787C";
+
+    pub fn app_bundle_name(m: &ModuleState) -> String {
+        format!("{}.app", m.name)
+    }
+
+    fn home() -> Option<PathBuf> {
+        std::env::var("HOME").ok().map(PathBuf::from)
+    }
+
+    pub fn applications_dirs() -> Vec<PathBuf> {
+        let mut v = vec![PathBuf::from("/Applications")];
+        if let Some(h) = home() {
+            v.push(h.join("Applications"));
+        }
+        v
+    }
+
+    /// Kurulu mod hedefi: /Applications yazılabiliyorsa orası, değilse ~/Applications.
+    fn install_dir() -> Result<PathBuf, String> {
+        let sys = PathBuf::from("/Applications");
+        let probe = sys.join(format!(".thub-yazma-denemesi-{}", std::process::id()));
+        if fs::write(&probe, b"").is_ok() {
+            let _ = fs::remove_file(&probe);
+            return Ok(sys);
+        }
+        let user = home()
+            .ok_or_else(|| "HOME bulunamadı.".to_string())?
+            .join("Applications");
+        fs::create_dir_all(&user).map_err(|e| format!("~/Applications oluşturulamadı: {}", e))?;
+        Ok(user)
+    }
+
+    pub fn is_in_applications(path: &Path) -> bool {
+        applications_dirs().iter().any(|d| path.starts_with(d))
+    }
+
+    pub fn read_bundle_version(app: &Path) -> Option<String> {
+        let out = std::process::Command::new("/usr/bin/plutil")
+            .args(["-extract", "CFBundleShortVersionString", "raw", "-o", "-"])
+            .arg(app.join("Contents").join("Info.plist"))
+            .output()
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let v = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if v.is_empty() {
+            None
+        } else {
+            Some(v)
+        }
+    }
+
+    /// Çalışan süreçlerin yürütülebilir yolları (küçük harf).
+    pub fn running_executables() -> HashSet<String> {
+        let mut set = HashSet::new();
+        if let Ok(out) = std::process::Command::new("/bin/ps").args(["-axo", "comm="]).output() {
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let l = line.trim();
+                if !l.is_empty() {
+                    set.insert(l.to_lowercase());
+                }
+            }
+        }
+        set
+    }
+
+    fn process_marker(m: &ModuleState) -> String {
+        format!("/{}/contents/macos/", app_bundle_name(m).to_lowercase())
+    }
+
+    pub fn is_running_in(running: &HashSet<String>, m: &ModuleState) -> bool {
+        let marker = process_marker(m);
+        running.iter().any(|p| p.contains(&marker))
+    }
+
+    pub fn stop(m: &ModuleState) -> usize {
+        let pattern = format!("/{}/Contents/MacOS/", app_bundle_name(m));
+        match std::process::Command::new("/usr/bin/pkill").args(["-f", &pattern]).status() {
+            Ok(s) if s.success() => 1,
+            _ => 0,
+        }
+    }
+
+    pub fn launch(app: &Path) -> Result<(), String> {
+        let st = std::process::Command::new("/usr/bin/open")
+            .arg(app)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if st.success() {
+            Ok(())
+        } else {
+            Err(format!("open çıkış kodu {:?}", st.code()))
+        }
+    }
+
+    /// Sürümdeki macOS varlığını seçer: önce zip, sonra dmg; yalnız Apple Silicon (arm64) derlemeleri yayınlanıyor.
+    fn pick_mac_asset(assets: &[GithubAssetDto]) -> Option<&GithubAssetDto> {
+        let is_mac = |n: &str| {
+            (n.contains("aarch64") || n.contains("arm64") || n.contains("mac") || n.contains("darwin"))
+                && !n.contains("x64")
+                && !n.contains("x86_64")
+                && !n.contains("win")
+        };
+        let lower = |a: &GithubAssetDto| a.name.to_lowercase();
+        assets
+            .iter()
+            .find(|a| {
+                let n = lower(a);
+                n.ends_with(".zip") && is_mac(&n) && !n.ends_with(".blockmap")
+            })
+            .or_else(|| {
+                assets.iter().find(|a| {
+                    let n = lower(a);
+                    n.ends_with(".dmg") && is_mac(&n)
+                })
+            })
+    }
+
+    fn run(cmd: &mut std::process::Command, what: &str) -> Result<(), String> {
+        let out = cmd.output().map_err(|e| format!("{} çalıştırılamadı: {}", what, e))?;
+        if out.status.success() {
+            Ok(())
+        } else {
+            Err(format!(
+                "{} başarısız: {}",
+                what,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))
+        }
+    }
+
+    fn find_app_in(dir: &Path) -> Option<PathBuf> {
+        fs::read_dir(dir)
+            .ok()?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .find(|p| p.extension().map(|x| x == "app").unwrap_or(false) && p.is_dir())
+    }
+
+    /// Paketin imzası geçerli mi ve tarusatolye ekibine mi ait?
+    fn verify_signature(app: &Path) -> Result<(), String> {
+        run(
+            std::process::Command::new("/usr/bin/codesign")
+                .args(["--verify", "--deep", "--strict"])
+                .arg(app),
+            "İmza doğrulaması",
+        )?;
+        let out = std::process::Command::new("/usr/bin/codesign")
+            .args(["-dv"])
+            .arg(app)
+            .output()
+            .map_err(|e| e.to_string())?;
+        let info = String::from_utf8_lossy(&out.stderr);
+        if info.lines().any(|l| l.trim() == format!("TeamIdentifier={}", TEAM_ID)) {
+            Ok(())
+        } else {
+            Err("Paket tarusatolye imzası taşımıyor; kurulmadı.".to_string())
+        }
+    }
+
+    /// Sürümdeki macOS paketini indirip açar; doğrulanmış `.app` yolunu ve geçici klasörü döndürür.
+    fn download_app(repo: &str, label: &str) -> Result<(PathBuf, PathBuf, String), String> {
+        if std::env::consts::ARCH != "aarch64" {
+            return Err(format!(
+                "{} için yalnız Apple Silicon (arm64) macOS derlemesi yayınlanıyor.",
+                label
+            ));
+        }
+        let release = fetch_github_latest_release(repo).map_err(|e| {
+            if e.contains("etiketi çözümlenemedi") {
+                return format!("{} için GitHub'da henüz yayınlanmış bir sürüm yok.", label);
+            }
+            format!("{} GitHub Releases üzerinden indirilemedi ({}).", label, e)
+        })?;
+        let tag = release.tag_name.clone().unwrap_or_default();
+        let asset = pick_mac_asset(&release.assets).ok_or_else(|| {
+            format!("{} için GitHub sürümünde macOS paketi (zip/dmg) yok.", label)
+        })?;
+
+        let work = std::env::temp_dir().join(format!(
+            "thub-{}-{}",
+            label.to_lowercase().replace(' ', "-"),
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&work);
+        fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+        let file = work.join(&asset.name);
+        download_url_to_file(&asset.browser_download_url, &file)?;
+
+        let extracted = work.join("acilan");
+        fs::create_dir_all(&extracted).map_err(|e| e.to_string())?;
+        if asset.name.to_lowercase().ends_with(".zip") {
+            run(
+                std::process::Command::new("/usr/bin/ditto")
+                    .args(["-x", "-k"])
+                    .arg(&file)
+                    .arg(&extracted),
+                "Arşiv açma",
+            )?;
+        } else {
+            let mnt = work.join("mnt");
+            fs::create_dir_all(&mnt).map_err(|e| e.to_string())?;
+            run(
+                std::process::Command::new("/usr/bin/hdiutil")
+                    .args(["attach", "-nobrowse", "-readonly", "-quiet", "-mountpoint"])
+                    .arg(&mnt)
+                    .arg(&file),
+                "Disk görüntüsünü bağlama",
+            )?;
+            let copied = match find_app_in(&mnt) {
+                Some(app) => run(
+                    std::process::Command::new("/usr/bin/ditto")
+                        .arg(&app)
+                        .arg(extracted.join(app.file_name().unwrap())),
+                    "Kopyalama",
+                ),
+                None => Err("Disk görüntüsünde uygulama bulunamadı.".to_string()),
+            };
+            let _ = std::process::Command::new("/usr/bin/hdiutil")
+                .args(["detach", "-quiet"])
+                .arg(&mnt)
+                .status();
+            copied?;
+        }
+
+        let app = find_app_in(&extracted)
+            .ok_or_else(|| format!("{} paketinde uygulama bulunamadı.", label))?;
+        verify_signature(&app).map_err(|e| format!("{}: {}", label, e))?;
+        Ok((app, work, tag))
+    }
+
+    /// `src` paketini `dest` yerine koyar (varsa eskisini siler).
+    fn place_bundle(src: &Path, dest: &Path) -> Result<(), String> {
+        if dest.exists() {
+            fs::remove_dir_all(dest).map_err(|e| {
+                format!("Eski kopya silinemedi ({}). Uygulama açıksa kapatıp tekrar deneyin.", e)
+            })?;
+        }
+        run(
+            std::process::Command::new("/usr/bin/ditto").arg(src).arg(dest),
+            "Uygulamayı yerleştirme",
+        )
+    }
+
+    pub fn install(
+        settings: &HubSettings,
+        m: &ModuleState,
+        mode: &str,
+        was_running: bool,
+    ) -> Result<String, String> {
+        let repo = m
+            .repo_slug
+            .as_ref()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| format!("{} için indirme kaynağı tanımlı değil.", m.name))?;
+        let (app, work, _) = download_app(repo, &m.name)?;
+
+        let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
+        let dir = if mode == "portable" {
+            fs::create_dir_all(&portable_dir)
+                .map_err(|e| format!("Modül klasörü oluşturulamadı: {}", e))?;
+            portable_dir.clone()
+        } else {
+            install_dir()?
+        };
+        let dest = dir.join(app_bundle_name(m));
+        let placed = place_bundle(&app, &dest);
+        let _ = fs::remove_dir_all(&work);
+        placed?;
+
+        // Taşınabilirden kuruluya geçişte Hub'ın kendi taşınabilir kopyası kaldırılır.
+        // Uygulamalar klasöründeki kopyaya taşınabilir kurulumda dokunulmaz (elle kurulmuş olabilir);
+        // iki kopya varsa algılama yeni sürümlü olanı seçer.
+        if mode != "portable" && portable_dir.join(app_bundle_name(m)).exists() {
+            let _ = fs::remove_dir_all(&portable_dir);
+        }
+
+        if was_running {
+            let _ = launch(&dest);
+        }
+        Ok(dest.to_string_lossy().to_string())
+    }
+
+    /// Hub'ın kurduğu ya da Uygulamalar klasöründeki kopyayı kaldırır; başka yerdeki dosyalara dokunmaz.
+    pub fn uninstall(settings: &HubSettings, m: &ModuleState) -> Result<String, String> {
+        let mut targets: Vec<PathBuf> = Vec::new();
+        let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
+        if portable_dir.exists() {
+            targets.push(portable_dir);
+        }
+        for d in applications_dirs() {
+            let app = d.join(app_bundle_name(m));
+            if app.is_dir() {
+                targets.push(app);
+            }
+        }
+        if targets.is_empty() {
+            return Err(format!(
+                "{} Uygulamalar klasöründe bulunamadı; başka konumdaki dosyalara dokunulmadı.",
+                m.name
+            ));
+        }
+        if is_running_in(&running_executables(), m) {
+            stop(m);
+            std::thread::sleep(std::time::Duration::from_millis(400));
+        }
+        let mut removed = Vec::new();
+        for t in targets {
+            fs::remove_dir_all(&t).map_err(|e| {
+                format!("{} kaldırılamadı ({}). Uygulama açıksa kapatıp tekrar deneyin.", m.name, e)
+            })?;
+            removed.push(t.to_string_lossy().to_string());
+        }
+        Ok(removed.join("; "))
+    }
+
+    /// Çalışan tHub paketini sürümdeki macOS paketiyle değiştirir ve kapanınca yeniden açar.
+    pub fn self_update() -> Result<String, String> {
+        let exe = std::env::current_exe().map_err(|e| format!("Çalışan uygulama yolu alınamadı: {}", e))?;
+        // .../tHub.app/Contents/MacOS/<exe>
+        let bundle = exe
+            .ancestors()
+            .nth(3)
+            .filter(|p| p.extension().map(|x| x == "app").unwrap_or(false))
+            .ok_or_else(|| "tHub bir .app paketi içinden çalışmıyor; güncelleme yapılamaz.".to_string())?
+            .to_path_buf();
+        let (app, work, tag) = download_app("tarusatolye/tHub", "tHub")?;
+
+        let staged = bundle.with_extension("app-yeni");
+        let old = bundle.with_extension("app-eski");
+        let _ = fs::remove_dir_all(&staged);
+        let _ = fs::remove_dir_all(&old);
+        let r = run(
+            std::process::Command::new("/usr/bin/ditto").arg(&app).arg(&staged),
+            "Yeni sürümü hazırlama",
+        );
+        let _ = fs::remove_dir_all(&work);
+        r?;
+        fs::rename(&bundle, &old).map_err(|e| {
+            let _ = fs::remove_dir_all(&staged);
+            format!("Mevcut tHub değiştirilemedi ({}).", e)
+        })?;
+        if let Err(e) = fs::rename(&staged, &bundle) {
+            let _ = fs::rename(&old, &bundle);
+            let _ = fs::remove_dir_all(&staged);
+            return Err(format!("Yeni tHub yerleştirilemedi ({}).", e));
+        }
+        let _ = fs::remove_dir_all(&old);
+
+        // Bu süreç kapandıktan sonra yeni paketi aç.
+        let _ = std::process::Command::new("/bin/sh")
+            .arg("-c")
+            .arg("sleep 1; /usr/bin/open \"$1\"")
+            .arg("sh")
+            .arg(&bundle)
+            .spawn();
+        Ok(tag.trim_start_matches('v').to_string())
+    }
 }

@@ -363,7 +363,12 @@ pub fn run() {
                         include_bytes!("../icons/tray-white.png")
                     }
                 }
-                #[cfg(not(target_os = "windows"))]
+                // macOS: tek renkli şablon simge; menü çubuğu açık/koyu temasına göre sistem boyar.
+                #[cfg(target_os = "macos")]
+                {
+                    include_bytes!("../icons/tray-dark.png")
+                }
+                #[cfg(not(any(target_os = "windows", target_os = "macos")))]
                 {
                     include_bytes!("../icons/tray-white.png")
                 }
@@ -373,7 +378,14 @@ pub fn run() {
                 .menu(&menu)
                 .tooltip(tip_lbl);
             if let Ok(tray_img) = tauri::image::Image::from_bytes(tray_bytes) {
-                tray_builder = tray_builder.icon(tray_img);
+                #[cfg(target_os = "macos")]
+                {
+                    tray_builder = tray_builder.icon_templated(tray_img);
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    tray_builder = tray_builder.icon(tray_img);
+                }
             } else if let Some(icon) = app.default_window_icon() {
                 tray_builder = tray_builder.icon(icon.clone());
             }
