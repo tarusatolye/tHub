@@ -15,6 +15,7 @@ import logoTses from "../assets/moduller/ses-yoneticisi.png";
 import logoSesle from "../assets/moduller/sesle.png";
 import logoTara from "../assets/moduller/tara.png";
 import logoTbatarya from "../assets/moduller/batarya-yoneticisi.png";
+import logoTport from "../assets/moduller/port-yoneticisi.png";
 
 /** Her modülün gerçek uygulama logosu. */
 const MODULE_LOGOS: Record<string, string> = {
@@ -28,7 +29,8 @@ const MODULE_LOGOS: Record<string, string> = {
   parla: logoParla,
   "ses-yoneticisi": logoTses,
   sesle: logoSesle,
-  "batarya-yoneticisi": logoTbatarya
+  "batarya-yoneticisi": logoTbatarya,
+  "port-yoneticisi": logoTport
 };
 
 /** Gruplar ve kart sırası: tPDF en üstte. Listede olmayan modüller son gruba düşer. */
@@ -43,7 +45,7 @@ const GROUPS: Array<{ id: string; tr: string; en: string; ids: string[] }> = [
     id: "devices",
     tr: "Ekran, Ses ve Cihaz",
     en: "Display, Sound and Devices",
-    ids: ["ekran-alintisi-araci", "monitor-yoneticisi", "parla", "batarya-yoneticisi", "ses-yoneticisi", "sesle"]
+    ids: ["ekran-alintisi-araci", "monitor-yoneticisi", "parla", "batarya-yoneticisi", "ses-yoneticisi", "sesle", "port-yoneticisi"]
   }
 ];
 

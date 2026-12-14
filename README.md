@@ -12,7 +12,7 @@
 
 <p align="center"><b>Türkçe</b> · <a href="README.en.md">English</a></p>
 
-**tHub**, Tarus masaüstü araçlarını (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit` ve yakında eklenecek bağımsız modüller) tek merkezden kuran, güncelleyen ve yöneten hafif masaüstü kontrol merkezidir.
+**tHub**, Tarus masaüstü araçlarını (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit`, `tPort` ve yakında eklenecek bağımsız modüller) tek merkezden kuran, güncelleyen ve yöneten hafif masaüstü kontrol merkezidir.
 
 ### ◢ Ekran Görüntüsü
 
@@ -42,6 +42,7 @@
 | **tRar** | Masaüstü arşivleme ve sıkıştırma uygulaması | [`tarusatolye/tRar`](https://github.com/tarusatolye/tRar) |
 | **tPDF** | macOS ve Windows için gelişmiş PDF görüntüleme ve düzenleme | [`tarusatolye/tPDF`](https://github.com/tarusatolye/tPDF) |
 | **tKit** | macOS ve Windows için çok amaçlı Tarus araç kutusu | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
+| **tPort** | Açık portlar ve geliştirme sunucuları | [`tarusatolye/tPort`](https://github.com/tarusatolye/tPort) |
 
 ### ◢ Kurulum
 

@@ -87,6 +87,22 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       platformSupportNote: "Windows & macOS · Bağımsız Tarus uygulaması"
     },
     {
+      id: "port-yoneticisi",
+      name: "tPort",
+      tagline: "Açık portlar ve geliştirme sunucuları",
+      controlsNote: "Portlar ve geliştirme sunucuları tPort'un kendi açılır penceresinden yönetilir.",
+      kind: "standalone",
+      version: "0.1.0",
+      exeName: "port-yoneticisi.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/tPort",
+      supportedPlatforms: ["windows"],
+      platformSupportNote: "Windows · Bağımsız Tarus uygulaması"
+    },
+    {
       id: "monitor-yoneticisi",
       name: "tMonitor",
       tagline: "Parlaklık, giriş ve çoklu monitör",
