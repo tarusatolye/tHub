@@ -121,8 +121,8 @@ pub fn default_modules() -> Vec<ModuleState> {
             repo_slug: Some("tarusatolye/parla".to_string()),
             latest_version: None,
             update_available: false,
-            supported_platforms: vec!["windows".to_string()],
-            platform_support_note: Some("Windows: WMI + DDC/CI + Gamma · Bağımsız uygulama".to_string()),
+            supported_platforms: vec!["windows".to_string(), "macos".to_string()],
+            platform_support_note: Some("Windows & macOS · Bağımsız Tarus uygulaması".to_string()),
         },
         ModuleState {
             id: "batarya-yoneticisi".to_string(),
