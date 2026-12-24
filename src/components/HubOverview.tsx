@@ -16,6 +16,7 @@ import logoSesle from "../assets/moduller/sesle.png";
 import logoTara from "../assets/moduller/tara.png";
 import logoTbatarya from "../assets/moduller/batarya-yoneticisi.png";
 import logoTport from "../assets/moduller/port-yoneticisi.png";
+import logoTmasa from "../assets/moduller/tmasa.png";
 
 /** Her modülün gerçek uygulama logosu. */
 const MODULE_LOGOS: Record<string, string> = {
@@ -30,7 +31,8 @@ const MODULE_LOGOS: Record<string, string> = {
   "ses-yoneticisi": logoTses,
   sesle: logoSesle,
   "batarya-yoneticisi": logoTbatarya,
-  "port-yoneticisi": logoTport
+  "port-yoneticisi": logoTport,
+  tmasa: logoTmasa
 };
 
 /** Gruplar ve kart sırası: tPDF en üstte. Listede olmayan modüller son gruba düşer. */
@@ -39,7 +41,7 @@ const GROUPS: Array<{ id: string; tr: string; en: string; ids: string[] }> = [
     id: "files",
     tr: "Dosya ve Belge",
     en: "Files and Documents",
-    ids: ["pdf-editor", "atolye", "sikistirma-yoneticisi", "indirme-yoneticisi", "tara"]
+    ids: ["pdf-editor", "atolye", "sikistirma-yoneticisi", "indirme-yoneticisi", "tara", "tmasa"]
   },
   {
     id: "devices",

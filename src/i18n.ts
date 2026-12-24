@@ -270,6 +270,12 @@ const MODULE_COPY_EN: Record<string, LocalizedModuleCopy> = {
     controlsNote: "Conversion, productivity, and developer tools are managed inside tKit's own window.",
     platformSupportNote: "Windows & macOS · Standalone Tarus app"
   },
+  tmasa: {
+    name: "tMasa",
+    tagline: "Desktop boxes and quick search",
+    controlsNote: "Boxes, the search bar, and the theme are managed in tMasa's own settings.",
+    platformSupportNote: "Windows · Standalone Tarus app"
+  },
   screenshot: {
     name: "Screen Capture",
     tagline: "Region capture, cropping, and clipboard",

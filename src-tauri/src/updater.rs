@@ -608,6 +608,43 @@ fn install_into(
     try_install_from_github(m, &dest_dir, &dest_exe, mode, existing_dir)
 }
 
+/// Zorla kapatılmaması gereken modüllerin kapanma komutu. tMasa kapanırken gizlediği Windows masaüstü
+/// simgelerini geri getirir; zorla kapatılırsa simgeler gizli kalır.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn graceful_stop_arg(m: &ModuleState) -> Option<&'static str> {
+    (m.id == "tmasa").then_some("--kapat")
+}
+
+/// Çalışan kopyanın kendi exe'sini kapanma komutuyla çağırır; komut, kopya kapanınca döner (en çok 8 sn bekler).
+#[cfg(target_os = "windows")]
+fn request_graceful_stop(pid: u32, arg: &str) {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    };
+    unsafe {
+        let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid) else {
+            return;
+        };
+        let mut buf = vec![0u16; 32768];
+        let mut len = buf.len() as u32;
+        let named = QueryFullProcessImageNameW(
+            handle,
+            PROCESS_NAME_WIN32,
+            windows::core::PWSTR(buf.as_mut_ptr()),
+            &mut len,
+        );
+        if named.is_ok() {
+            let exe = String::from_utf16_lossy(&buf[..len as usize]);
+            if run_hidden(std::process::Command::new(&exe).arg(arg)) {
+                let _ = WaitForSingleObject(handle, 3000);
+            }
+        }
+        let _ = CloseHandle(handle);
+    }
+}
+
 pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
     let target_lower = m.exe_name.to_lowercase();
     let mut stopped = 0usize;
@@ -651,6 +688,9 @@ pub fn stop_module(m: &ModuleState) -> Result<usize, String> {
             }
 
             for pid in pids {
+                if let Some(arg) = graceful_stop_arg(m) {
+                    request_graceful_stop(pid, arg);
+                }
                 if let Ok(handle) = OpenProcess(PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid) {
                     if TerminateProcess(handle, 0).is_ok() {
                         let _ = WaitForSingleObject(handle, 2000);
@@ -1087,6 +1127,9 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
                 let mut cmd = std::process::Command::new(&result_path);
                 if m.id == "parla" || m.id == "sesle" {
                     cmd.arg("--minimized");
+                }
+                if m.id == "tmasa" {
+                    cmd.arg("--acilis"); // ayar penceresi açılmadan başlar
                 }
                 let _ = cmd.spawn();
             }

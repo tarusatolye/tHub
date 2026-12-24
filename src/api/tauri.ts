@@ -103,6 +103,22 @@ export const INITIAL_SNAPSHOT: HubSnapshot = {
       platformSupportNote: "Windows · Bağımsız Tarus uygulaması"
     },
     {
+      id: "tmasa",
+      name: "tMasa",
+      tagline: "Masaüstü kutuları ve hızlı arama",
+      controlsNote: "Kutular, arama çubuğu ve tema tMasa'nın kendi ayarlarından yönetilir.",
+      kind: "standalone",
+      version: "0.1.0",
+      exeName: "tMasa.exe",
+      autoStart: false,
+      installed: false,
+      managedByHub: false,
+      running: false,
+      repoSlug: "tarusatolye/tMasa-yayin",
+      supportedPlatforms: ["windows"],
+      platformSupportNote: "Windows · Bağımsız Tarus uygulaması"
+    },
+    {
       id: "monitor-yoneticisi",
       name: "tMonitor",
       tagline: "Parlaklık, giriş ve çoklu monitör",

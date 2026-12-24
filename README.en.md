@@ -12,7 +12,7 @@
 
 <p align="center"><a href="README.md">Türkçe</a> · <b>English</b></p>
 
-**tHub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit`, `tPort`, and upcoming modules) from one place.
+**tHub** is a lightweight desktop control center that installs, updates, and launches standalone Tarus desktop utilities (`Parla`, `Sesle`, `tSes`, `tBatarya`, `tMonitor`, `tShot`, `tIDM`, `tRar`, `tKit`, `tPort`, `tMasa`, and upcoming modules) from one place.
 
 ### ◢ Screenshot
 
@@ -43,6 +43,7 @@
 | **tPDF** | Advanced PDF viewing and editing application for macOS and Windows | [`tarusatolye/tPDF`](https://github.com/tarusatolye/tPDF) |
 | **tKit** | Multi-purpose Tarus desktop toolbox for macOS and Windows | [`tarusatolye/tKit`](https://github.com/tarusatolye/tKit) |
 | **tPort** | Open ports and dev servers for Windows | [`tarusatolye/tPort`](https://github.com/tarusatolye/tPort) |
+| **tMasa** | Desktop organizer with boxes and quick search for Windows | [`tarusatolye/tMasa-yayin`](https://github.com/tarusatolye/tMasa-yayin) |
 
 ### ◢ Install
 
