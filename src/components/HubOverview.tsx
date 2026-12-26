@@ -70,7 +70,10 @@ interface Props {
 }
 
 function semverGt(a: string, b: string): boolean {
-  const p = (v: string) => v.trim().replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+  const p = (v: string) => {
+    const n = v.trim().replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+    return n[0] >= 2000 ? [0, 0, 0] : n; // tPDF'in eski, yıl numaralı sürümleri bugünkü 1.x'ten eskidir
+  };
   const x = p(a), y = p(b);
   for (let i = 0; i < 3; i++) {
     if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);

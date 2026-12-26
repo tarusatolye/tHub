@@ -129,7 +129,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!statusMessage) return;
-    const timer = window.setTimeout(() => setStatusMessage(null), 3200);
+    const timer = window.setTimeout(() => setStatusMessage(null), statusMessage.type === "err" ? 12000 : 3200);
     return () => window.clearTimeout(timer);
   }, [statusMessage]);
 

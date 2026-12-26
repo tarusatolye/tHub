@@ -12,6 +12,10 @@ fn main() {
         };
         std::process::exit(code);
     }
+    if std::env::args().any(|a| a == "--updates") {
+        tarus_hub::updates_cli();
+        return;
+    }
     if std::env::args().any(|a| a == "--probe") {
         tarus_hub::probe_cli();
         #[cfg(all(target_os = "windows", target_env = "gnu"))]

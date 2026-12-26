@@ -37,7 +37,47 @@ fn parse_semver_tuple(v: &str) -> (u32, u32, u32) {
     let maj = parts.next().unwrap_or(0);
     let min = parts.next().unwrap_or(0);
     let pat = parts.next().unwrap_or(0);
+    // tPDF eskiden yıl numaralı sürüm kullanıyordu (2026.49.4); bugünkü 1.x sürümlerinden eskidir.
+    if maj >= 2000 {
+        return (0, 0, 0);
+    }
     (maj, min, pat)
+}
+
+/// Dosya adındaki sürüm: `tIDM-Setup-0.1.7.exe` → `0.1.7`. Yayın etiketi yalnız öteki sistemin dosyası için
+/// yükselmiş olabilir; bu bilgisayara kurulacak sürümü dosya adı söyler.
+fn version_in_asset_name(name: &str) -> Option<String> {
+    let bytes = name.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_digit() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+            i += 1;
+        }
+        let run = name[start..i].trim_end_matches('.');
+        let parts: Vec<&str> = run.split('.').collect();
+        if parts.len() == 3 && parts.iter().all(|p| !p.is_empty()) {
+            return Some(run.to_string());
+        }
+    }
+    None
+}
+
+/// Bu sisteme kurulacak yayın dosyasının adı.
+fn platform_asset_name<'a>(assets: &'a [GithubAssetDto], exe_name: &str) -> Option<&'a str> {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = exe_name;
+        mac::pick_mac_asset(assets).map(|a| a.name.as_str())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        pick_github_asset(assets, exe_name, "installed").map(|(a, _)| a.name.as_str())
+    }
 }
 
 fn running_process_names() -> HashSet<String> {
@@ -130,6 +170,12 @@ fn candidate_paths_for_module(settings: &HubSettings, m: &ModuleState) -> Vec<(P
             out.push((PathBuf::from(&profile).join("OneDrive").join("Desktop").join(&m.exe_name), false));
             out.push((PathBuf::from(&profile).join("OneDrive").join("Masaüstü").join(&m.exe_name), false));
         }
+    }
+
+    // Kurulum sihirbazında başka klasör seçilmiş olabilir: Windows'un kurulu uygulamalar listesindeki yer.
+    #[cfg(target_os = "windows")]
+    for dir in kurulum::registered_dirs(&[m.name.as_str(), programs_folder_name(m).as_str()]) {
+        out.push((dir.join(&m.exe_name), false));
     }
 
     // Sibling / local development staged bundles if present
@@ -352,22 +398,46 @@ pub fn open_module_folder(settings: &HubSettings, m: &ModuleState) -> Result<Str
 }
 
 fn download_url_to_file(url: &str, dest: &Path) -> Result<(), String> {
-    let resp = ureq::get(url)
+    // Önce yan dosyaya iner: indirme yarıda kalırsa kurulu olan bozulmaz.
+    let mut part = dest.as_os_str().to_owned();
+    part.push(".indiriliyor");
+    let part = PathBuf::from(part);
+    let result = download_to_part(url, &part).and_then(|_| {
+        fs::rename(&part, dest).map_err(|e| format!("İndirilen dosya yerine konamadı: {}", e))
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    result
+}
+
+fn download_to_part(url: &str, part: &Path) -> Result<(), String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(60))
+        .build();
+    let resp = agent
+        .get(url)
         .set("User-Agent", "TarusHub/0.1.0")
         .call()
         .map_err(|e| format!("İndirme başarısız ({}): {}", url, e))?;
+    let expected: Option<u64> = resp.header("Content-Length").and_then(|v| v.parse().ok());
     let mut reader = resp.into_reader();
     let mut file =
-        fs::File::create(dest).map_err(|e| format!("Hedef dosya oluşturulamadı: {}", e))?;
-    std::io::copy(&mut reader, &mut file)
+        fs::File::create(part).map_err(|e| format!("Hedef dosya oluşturulamadı: {}", e))?;
+    let written = std::io::copy(&mut reader, &mut file)
         .map_err(|e| format!("İndirilen dosya diske yazılamadı: {}", e))?;
     file.flush().map_err(|e| e.to_string())?;
+    if expected.is_some_and(|n| n != written) {
+        return Err("İndirme yarıda kaldı. Bağlantını denetleyip yeniden dene.".to_string());
+    }
     Ok(())
 }
 
 enum GithubInstallOutcome {
     CopiedExe(String),
-    RanSetupInstaller(String),
+    /// Kurulum dosyasının adındaki sürüm.
+    RanSetupInstaller(Option<String>),
 }
 
 fn pick_github_asset<'a>(
@@ -485,43 +555,23 @@ fn fetch_github_latest_release(repo: &str) -> Result<GithubReleaseDto, String> {
     }
 }
 
-/// Setup dosyasını çalıştırır (silent=false ise kurulum sihirbazı görünür). Makine geneli kurulumlar yönetici izni ister (hata 740);
-/// bu durumda izin penceresiyle yükseltilmiş olarak yeniden çalıştırılır ve bitmesi beklenir.
-fn run_setup(setup: &Path, dir: Option<&str>, silent: bool) -> Result<bool, String> {
-    let mut cmd = std::process::Command::new(setup);
-    if silent {
-        cmd.arg("/S");
-    }
+/// Setup dosyasını sessiz çalıştırır. NSIS `/D=` en sonda ve tırnaksız verilmelidir.
+fn run_setup(setup: &Path, dir: Option<&str>) -> Result<(), String> {
     #[cfg(target_os = "windows")]
-    if let (true, Some(d)) = (silent, dir) {
-        use std::os::windows::process::CommandExt;
-        cmd.raw_arg(format!("/D={}", d));
-    }
-    match cmd.status() {
-        Ok(st) => Ok(st.success()),
-        #[cfg(target_os = "windows")]
-        Err(e) if e.raw_os_error() == Some(740) => {
-            use std::os::windows::process::CommandExt;
-            let mut args = String::new();
-            if silent {
-                args.push_str(" -ArgumentList '/S'");
-                if let Some(d) = dir {
-                    args.push_str(&format!(",'/D={}'", d.replace('\'', "''")));
-                }
-            }
-            let script = format!(
-                "$p = Start-Process -FilePath '{}'{} -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
-                setup.to_string_lossy().replace('\'', "''"),
-                args
-            );
-            let st = std::process::Command::new("powershell")
-                .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-                .creation_flags(0x0800_0000)
-                .status()
-                .map_err(|e| e.to_string())?;
-            Ok(st.success())
+    {
+        let args = match dir {
+            Some(d) => format!("/S /D={}", d),
+            None => "/S".to_string(),
+        };
+        match kurulum::run_with_permission(setup, &args)? {
+            0 => Ok(()),
+            code => Err(format!("kurulum başarısız oldu (kod {})", code)),
         }
-        Err(e) => Err(e.to_string()),
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (setup, dir);
+        Err("Kurulum dosyası yalnız Windows'ta çalışır.".to_string())
     }
 }
 
@@ -559,21 +609,13 @@ fn try_install_from_github(
         let setup_path = std::env::temp_dir().join(&asset.name);
         download_url_to_file(&asset.browser_download_url, &setup_path)?;
         // Zaten kurulu bir kopya varsa aynı klasöre, üzerine yazarak kurulur (ikinci kopya oluşmaz).
-        // NSIS `/D=` en sonda ve tırnaksız verilmelidir.
         let dir_arg = existing_dir.map(|d| d.to_string_lossy().to_string());
         // Kur düğmesine basmak kullanım sözleşmesinin kabulüdür: kurulum her zaman sessiz (arka planda, sihirbazsız) çalışır.
         // Kurulu kopya varsa aynı klasöre, yoksa kurulum paketinin varsayılan klasörüne kurulur.
-        let ok = run_setup(&setup_path, dir_arg.as_deref(), true)
-            .map_err(|e| format!("{} kurulumu çalıştırılamadı: {}", m.name, e))?;
-        if !ok {
-            return Err(format!(
-                "{} kurulumu tamamlanamadı (yönetici izni verilmemiş ya da kurulum başarısız oldu).",
-                m.name
-            ));
-        }
-        return Ok(GithubInstallOutcome::RanSetupInstaller(
-            setup_path.to_string_lossy().to_string(),
-        ));
+        let result = run_setup(&setup_path, dir_arg.as_deref());
+        let _ = fs::remove_file(&setup_path);
+        result.map_err(|e| format!("{} kurulamadı: {}.", m.name, e))?;
+        return Ok(GithubInstallOutcome::RanSetupInstaller(version_in_asset_name(&asset.name)));
     }
 
     download_url_to_file(&asset.browser_download_url, dest_exe)?;
@@ -737,21 +779,15 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
         .map(|d| d.exists() && uninstall_key_exists(&m.id))
         .unwrap_or(false);
     let has_portable = managed_dir.exists();
-    let detected_uninstaller = detect_module_binary(settings, m).and_then(|(exe, managed)| {
-        if managed {
-            return None;
-        }
-        let dir = exe.parent()?.to_path_buf();
-        let nsis = dir.join("uninstall.exe");
-        if nsis.is_file() {
-            return Some((dir, nsis, true));
-        }
-        let inno = dir.join("unins000.exe");
-        if inno.is_file() {
-            return Some((dir, inno, false));
-        }
-        None
-    });
+    #[cfg(target_os = "windows")]
+    let detected_uninstaller = detect_module_binary(settings, m)
+        .filter(|(_, managed)| !*managed)
+        .and_then(|(exe, _)| {
+            let dir = exe.parent()?.to_path_buf();
+            kurulum::find_uninstaller(&dir).map(|u| (exe, dir, u))
+        });
+    #[cfg(not(target_os = "windows"))]
+    let detected_uninstaller: Option<()> = None;
 
     if !has_portable && !has_installed && detected_uninstaller.is_none() {
         return Err(format!(
@@ -760,25 +796,22 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
         ));
     }
 
-    if running_process_names().contains(&m.exe_name.to_lowercase()) {
+    let was_running = running_process_names().contains(&m.exe_name.to_lowercase());
+    if was_running {
         let _ = stop_module(m);
         std::thread::sleep(std::time::Duration::from_millis(250));
     }
 
     let mut removed: Vec<String> = Vec::new();
 
-    if let Some((dir, uninst_exe, is_nsis)) = detected_uninstaller {
-        let args: &[&str] = if is_nsis {
-            &["/S"]
-        } else {
-            &["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
-        };
-        let status = std::process::Command::new(&uninst_exe)
-            .args(args)
-            .status()
-            .map_err(|e| format!("Kaldırma sihirbazı çalıştırılamadı ({}).", e))?;
-        if !status.success() {
-            return Err(format!("{} kaldırılamadı (çıkış kodu: {:?}).", m.name, status.code()));
+    #[cfg(target_os = "windows")]
+    if let Some((exe, dir, uninstaller)) = detected_uninstaller {
+        if let Err(e) = kurulum::run_uninstaller(&uninstaller, &exe) {
+            // Kaldırılamadıysa (örneğin izin verilmediyse) çalışan uygulama kapalı bırakılmaz.
+            if was_running && exe.is_file() {
+                relaunch(m, &exe);
+            }
+            return Err(format!("{} kaldırılamadı: {}.", m.name, e));
         }
         remove_start_menu_shortcut(m);
         remove_desktop_shortcut(m);
@@ -818,7 +851,8 @@ pub fn uninstall_module(settings: &HubSettings, m: &ModuleState) -> Result<Strin
     Ok(removed.join("; "))
 }
 
-/// Kaldırılan klasörlerden birini gösteren başlangıç (Run) kayıtlarını ve onay kayıtlarını siler.
+/// Kaldırılan klasörlerden birini gösteren başlangıç (Run) kayıtlarını, onay kayıtlarını ve
+/// "Tarus ..." oturum açılış görevlerini siler.
 fn remove_startup_entries(dirs: &[String]) {
     #[cfg(target_os = "windows")]
     {
@@ -838,7 +872,11 @@ fn remove_startup_entries(dirs: &[String]) {
                       foreach($p in $props){ $v=[string]$p.Value;\
                         foreach($d in $dirs){ if($v.IndexOf($d,[StringComparison]::OrdinalIgnoreCase) -ge 0){\
                           Remove-ItemProperty -Path $run -Name $p.Name -ErrorAction SilentlyContinue;\
-                          Remove-ItemProperty -Path $ok -Name $p.Name -ErrorAction SilentlyContinue; break } } }";
+                          Remove-ItemProperty -Path $ok -Name $p.Name -ErrorAction SilentlyContinue; break } } };\
+                      foreach($t in @(Get-ScheduledTask -TaskPath '\\' -TaskName 'Tarus *' -ErrorAction SilentlyContinue)){\
+                        $v=[string]$t.Actions[0].Execute;\
+                        foreach($d in $dirs){ if($v.IndexOf($d,[StringComparison]::OrdinalIgnoreCase) -ge 0){\
+                          Unregister-ScheduledTask -InputObject $t -Confirm:$false -ErrorAction SilentlyContinue; break } } }";
         let _ = run_hidden(
             std::process::Command::new("powershell.exe")
                 .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
@@ -880,10 +918,9 @@ fn is_hub_installed_kind(m: &ModuleState, path: &Path) -> bool {
             return true;
         }
     }
+    #[cfg(target_os = "windows")]
     if let Some(parent) = path.parent() {
-        if parent.join("uninstall.exe").is_file() || parent.join("unins000.exe").is_file() {
-            return true;
-        }
+        return kurulum::find_uninstaller(parent).is_some();
     }
     false
 }
@@ -1029,9 +1066,10 @@ fn register_uninstall_entry(m: &ModuleState, install_dir: &Path) -> Result<(), S
     let key = format!("HKCU\\{}", uninstall_subkey(&m.id));
     let uninstall_cmd = format!("\"{}\" --uninstall {}", hub.to_string_lossy(), m.id);
     let icon = install_dir.join(&m.exe_name);
+    let version = read_exe_file_version(&icon).unwrap_or_else(|| m.version.clone());
     let strings: [(&str, String); 6] = [
         ("DisplayName", m.name.clone()),
-        ("DisplayVersion", m.version.clone()),
+        ("DisplayVersion", version),
         ("Publisher", "tarusatolye".to_string()),
         ("InstallLocation", install_dir.to_string_lossy().to_string()),
         ("UninstallString", uninstall_cmd),
@@ -1051,6 +1089,22 @@ fn register_uninstall_entry(m: &ModuleState, install_dir: &Path) -> Result<(), S
         ]));
     }
     Ok(())
+}
+
+/// Kapatılan uygulamayı pencere açmadan yeniden başlatır.
+#[cfg(target_os = "windows")]
+fn relaunch(m: &ModuleState, exe: &Path) {
+    let mut cmd = std::process::Command::new(exe);
+    match m.id.as_str() {
+        "parla" | "sesle" => {
+            cmd.arg("--minimized");
+        }
+        "tmasa" => {
+            cmd.arg("--acilis"); // ayar penceresi açılmadan başlar
+        }
+        _ => {}
+    }
+    let _ = cmd.spawn();
 }
 
 /// Remove only the binaries of the other install kind (keeps user data folders).
@@ -1086,24 +1140,47 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
             let existing_dir = detect_module_binary(settings, m)
                 .filter(|(_, managed)| !*managed)
                 .and_then(|(p, _)| p.parent().map(|d| d.to_path_buf()));
-            let outcome = install_into(m, &dir, "installed", existing_dir.as_deref())?;
+            let outcome = match install_into(m, &dir, "installed", existing_dir.as_deref()) {
+                Ok(o) => o,
+                Err(e) => {
+                    // Güncellenemediyse eski sürüm çalışmaya devam eder.
+                    if was_running {
+                        if let Some((exe, _)) = detect_module_binary(settings, m) {
+                            relaunch(m, &exe);
+                        }
+                    }
+                    return Err(e);
+                }
+            };
             let result_path = match outcome {
-                GithubInstallOutcome::RanSetupInstaller(setup_file) => {
+                GithubInstallOutcome::RanSetupInstaller(expected) => {
+                    kurulum::forget_registry();
                     // Switching from portable: drop the old portable binaries so detection is unambiguous.
                     let portable_dir = PathBuf::from(&settings.modules_dir).join(&m.id);
                     if portable_dir.exists() {
                         remove_binaries_only(&portable_dir, m);
                     }
-                    if let Some((exe_path, _)) = detect_module_binary(settings, m) {
-                        if m.id == "parla" || m.id == "sesle" {
-                            if let Some(work_dir) = exe_path.parent() {
-                                create_desktop_shortcut_if_missing(m, &exe_path, work_dir);
-                            }
+                    let (exe_path, _) = detect_module_binary(settings, m).ok_or_else(|| {
+                        format!("{} kurulumu bitti ama uygulama bulunamadı. Yeniden dene.", m.name)
+                    })?;
+                    if m.id == "parla" || m.id == "sesle" {
+                        if let Some(work_dir) = exe_path.parent() {
+                            create_desktop_shortcut_if_missing(m, &exe_path, work_dir);
                         }
-                        exe_path.to_string_lossy().to_string()
-                    } else {
-                        setup_file
                     }
+                    let found = read_exe_file_version(&exe_path);
+                    if let (Some(want), Some(have)) = (&expected, &found) {
+                        if parse_semver_tuple(have) < parse_semver_tuple(want) {
+                            if was_running {
+                                relaunch(m, &exe_path);
+                            }
+                            return Err(format!(
+                                "{} güncellenemedi: kurulum bitti ama sürüm hâlâ {} (beklenen {}).",
+                                m.name, have, want
+                            ));
+                        }
+                    }
+                    exe_path.to_string_lossy().to_string()
                 }
                 GithubInstallOutcome::CopiedExe(exe) => {
                     // Installed mode must not look portable.
@@ -1124,14 +1201,7 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
                 }
             };
             if was_running {
-                let mut cmd = std::process::Command::new(&result_path);
-                if m.id == "parla" || m.id == "sesle" {
-                    cmd.arg("--minimized");
-                }
-                if m.id == "tmasa" {
-                    cmd.arg("--acilis"); // ayar penceresi açılmadan başlar
-                }
-                let _ = cmd.spawn();
+                relaunch(m, Path::new(&result_path));
             }
             return Ok(result_path);
         }
@@ -1146,7 +1216,7 @@ pub fn install_module(settings: &HubSettings, m: &ModuleState, mode: &str) -> Re
     let outcome = install_into(m, &dest_dir, "portable", None)?;
     let exe = match outcome {
         GithubInstallOutcome::CopiedExe(p) => p,
-        GithubInstallOutcome::RanSetupInstaller(p) => p,
+        GithubInstallOutcome::RanSetupInstaller(_) => dest_dir.join(&m.exe_name).to_string_lossy().to_string(),
     };
     let _ = fs::write(dest_dir.join("portable.flag"), b"");
     // Switching from installed: remove the registered install.
@@ -1225,55 +1295,77 @@ pub fn apply_windows_startup(enabled: bool) {
     let _ = enabled;
 }
 
-fn check_single_repo(id: &str, name: &str, current_version: &str, repo: &str) -> ReleaseCheckResult {
-    let fallback_url = format!("https://github.com/{}/releases", repo);
-
+fn check_single_repo(
+    id: &str,
+    name: &str,
+    current_version: &str,
+    repo: &str,
+    exe_name: &str,
+    installed: bool,
+) -> ReleaseCheckResult {
+    let mut result = ReleaseCheckResult {
+        id: id.to_string(),
+        name: name.to_string(),
+        current_version: current_version.to_string(),
+        latest_version: current_version.to_string(),
+        has_update: false,
+        release_url: format!("https://github.com/{}/releases", repo),
+        error: None,
+    };
     match fetch_github_latest_release(repo) {
         Ok(dto) => {
+            if let Some(url) = dto.html_url {
+                result.release_url = url;
+            }
             let tag = dto.tag_name.unwrap_or_else(|| current_version.to_string());
-            let latest = tag.trim().trim_start_matches('v').to_string();
-            let has_update = parse_semver_tuple(&latest) > parse_semver_tuple(current_version);
-            ReleaseCheckResult {
-                id: id.to_string(),
-                name: name.to_string(),
-                current_version: current_version.to_string(),
-                latest_version: latest,
-                has_update,
-                release_url: dto.html_url.unwrap_or(fallback_url),
-                error: None,
+            match platform_asset_name(&dto.assets, exe_name) {
+                Some(asset) => {
+                    result.latest_version = version_in_asset_name(asset)
+                        .unwrap_or_else(|| tag.trim().trim_start_matches('v').to_string());
+                    result.has_update = installed
+                        && parse_semver_tuple(&result.latest_version)
+                            > parse_semver_tuple(current_version);
+                }
+                None => {
+                    result.error = Some("Son sürümde bu sistem için dosya yok.".to_string());
+                }
             }
         }
-        Err(e) => ReleaseCheckResult {
-            id: id.to_string(),
-            name: name.to_string(),
-            current_version: current_version.to_string(),
-            latest_version: current_version.to_string(),
-            has_update: false,
-            release_url: fallback_url,
-            error: Some(format!("{}", e)),
-        },
+        Err(e) => result.error = Some(e),
     }
+    result
 }
 
-pub fn check_all_updates(modules: &[ModuleState]) -> Vec<ReleaseCheckResult> {
-    let mut out = Vec::new();
-    out.push(check_single_repo(
-        "tarus-hub",
-        "tHub",
-        env!("CARGO_PKG_VERSION"),
-        "tarusatolye/tHub",
-    ));
-    for m in modules {
-        if m.kind == "planned" {
-            continue;
-        }
-        let repo = match &m.repo_slug {
-            Some(r) if !r.is_empty() => r.clone(),
-            _ => continue,
-        };
-        out.push(check_single_repo(&m.id, &m.name, &m.version, &repo));
-    }
-    out
+pub fn check_all_updates(settings: &HubSettings, modules: &[ModuleState]) -> Vec<ReleaseCheckResult> {
+    // Karşılaştırma katalogdaki gömülü sayıyla değil, diskteki uygulamanın sürümüyle yapılır.
+    let mut modules = modules.to_vec();
+    refresh_module_runtime_status(settings, &mut modules);
+    std::thread::scope(|s| {
+        let hub = s.spawn(|| {
+            check_single_repo(
+                "tarus-hub",
+                "tHub",
+                env!("CARGO_PKG_VERSION"),
+                "tarusatolye/tHub",
+                "tHub.exe",
+                true,
+            )
+        });
+        let rest: Vec<_> = modules
+            .iter()
+            .filter(|m| m.kind != "planned")
+            .filter_map(|m| m.repo_slug.as_deref().filter(|r| !r.is_empty()).map(|r| (m, r)))
+            .map(|(m, repo)| {
+                s.spawn(move || {
+                    check_single_repo(&m.id, &m.name, &m.version, repo, &m.exe_name, m.installed)
+                })
+            })
+            .collect();
+        std::iter::once(hub)
+            .chain(rest)
+            .filter_map(|h| h.join().ok())
+            .collect()
+    })
 }
 
 pub fn cleanup_old_hub_binary() {
@@ -1332,6 +1424,51 @@ pub fn self_update_hub() -> Result<String, String> {
 
     let _ = std::process::Command::new(&current_exe).spawn();
     Ok(release.tag_name.unwrap_or_else(|| "0.2.0".to_string()))
+}
+
+// ---------------------------------------------------------------------------
+// Windows kurulum ve kaldırma dosyaları. Tarus uygulamalarının çoğu bütün
+// bilgisayar için kurulur; hem kurulumu hem kaldırması yönetici izni ister.
+// ---------------------------------------------------------------------------
+#[cfg(target_os = "windows")]
+#[path = "kurulum.rs"]
+mod kurulum;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn asset(name: &str) -> GithubAssetDto {
+        GithubAssetDto { name: name.to_string(), browser_download_url: String::new() }
+    }
+
+    #[test]
+    fn dosya_adindaki_surum() {
+        for (name, want) in [
+            ("tIDM-Setup-0.1.7.exe", Some("0.1.7")),
+            ("tShot_0.1.13_x64-setup.exe", Some("0.1.13")),
+            ("tIDM-0.1.8-mac.zip", Some("0.1.8")),
+            ("tAra_0.1.4_aarch64.app.zip", Some("0.1.4")),
+            ("tHub.exe", None),
+            ("Parla.exe", None),
+        ] {
+            assert_eq!(version_in_asset_name(name).as_deref(), want, "{name}");
+        }
+    }
+
+    #[test]
+    fn yil_numarali_surum_eskidir() {
+        assert!(parse_semver_tuple("v1.1.4") > parse_semver_tuple("2026.49.4"));
+        assert!(parse_semver_tuple("0.1.10") > parse_semver_tuple("0.1.9"));
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn windows_dosyasi_secilir() {
+        let a = [asset("latest.yml"), asset("tRar-0.0.8-portable.exe"), asset("tRar-0.0.9-mac.zip"), asset("tRar-Setup-0.0.8.exe")];
+        assert_eq!(platform_asset_name(&a, "tRar.exe"), Some("tRar-Setup-0.0.8.exe"));
+        assert_eq!(platform_asset_name(&[asset("tRar-0.0.9-mac.zip")], "tRar.exe"), None);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1443,7 +1580,7 @@ mod mac {
     }
 
     /// Sürümdeki macOS varlığını seçer: önce zip, sonra dmg; yalnız Apple Silicon (arm64) derlemeleri yayınlanıyor.
-    fn pick_mac_asset(assets: &[GithubAssetDto]) -> Option<&GithubAssetDto> {
+    pub fn pick_mac_asset(assets: &[GithubAssetDto]) -> Option<&GithubAssetDto> {
         let is_mac = |n: &str| {
             (n.contains("aarch64") || n.contains("arm64") || n.contains("mac") || n.contains("darwin"))
                 && !n.contains("x64")

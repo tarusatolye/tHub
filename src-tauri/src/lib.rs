@@ -207,11 +207,11 @@ async fn hub_open_module_folder(
 
 #[tauri::command]
 async fn hub_check_updates(state: State<'_, AppState>) -> Result<Vec<ReleaseCheckResult>, String> {
-    let modules = {
+    let (settings, modules) = {
         let cfg = state.0.lock().unwrap();
-        cfg.modules.clone()
+        (cfg.settings.clone(), cfg.modules.clone())
     };
-    tauri::async_runtime::spawn_blocking(move || updater::check_all_updates(&modules))
+    tauri::async_runtime::spawn_blocking(move || updater::check_all_updates(&settings, &modules))
         .await
         .map_err(|e| e.to_string())
 }
@@ -271,6 +271,21 @@ pub fn uninstall_cli(id: &str) -> i32 {
             eprintln!("{}", e);
             1
         }
+    }
+}
+
+/// `--updates`: her modülün kurulu ve yayınlanan sürümünü yazar.
+pub fn updates_cli() {
+    let cfg = load_config();
+    for r in updater::check_all_updates(&cfg.settings, &cfg.modules) {
+        println!(
+            " - {} {} -> {} update={} {}",
+            r.name,
+            r.current_version,
+            r.latest_version,
+            r.has_update,
+            r.error.unwrap_or_default()
+        );
     }
 }
 
